@@ -19,6 +19,7 @@
     <!-- The Maven API the plugin is built against. Provided by Maven at run time. -->
     <maven-plugin-api.version>3.9.16</maven-plugin-api.version>
     <maven-plugin-tools.version>3.16.0</maven-plugin-tools.version>
+    <javaparser-core.version>3.28.2</javaparser-core.version>
 
     <!-- Every plugin of the lifecycle is pinned, so requirePluginVersions passes. -->
     <maven-clean-plugin.version>3.5.0</maven-clean-plugin.version>
@@ -77,6 +78,11 @@
   <dependencyManagement>
     <dependencies>
       <dependency>
+        <groupId>com.github.javaparser</groupId>
+        <artifactId>javaparser-core</artifactId>
+        <version>${javaparser-core.version}</version>
+      </dependency>
+      <dependency>
         <groupId>org.junit</groupId>
         <artifactId>junit-bom</artifactId>
         <version>${junit-bom.version}</version>
@@ -87,6 +93,10 @@
   </dependencyManagement>
 
   <dependencies>
+    <dependency>
+      <groupId>com.github.javaparser</groupId>
+      <artifactId>javaparser-core</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.apache.maven</groupId>
       <artifactId>maven-plugin-api</artifactId>
