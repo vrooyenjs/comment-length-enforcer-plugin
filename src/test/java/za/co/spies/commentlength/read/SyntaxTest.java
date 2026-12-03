@@ -98,6 +98,15 @@ class SyntaxTest {
     }
 
     @Test
+    void pythonAndCSharpTypesHaveASyntax() {
+        assertThat(Syntax.DEFAULTS)
+                .containsEntry("py", Syntax.PYTHON)
+                .containsEntry("pyi", Syntax.PYTHON)
+                .containsEntry("cs", Syntax.CSHARP)
+                .containsEntry("csx", Syntax.CSHARP);
+    }
+
+    @Test
     void javaTextHasBlockAndLineComments() {
         assertThat(Syntax.JAVA_TEXT.read(FILE, "/* One. */\n// Two,\n// three.\nint c = 1;\n"))
                 .extracting(CommentBlock::line, CommentBlock::text)

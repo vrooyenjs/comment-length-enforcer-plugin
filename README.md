@@ -54,7 +54,8 @@ If you set only a hard limit, the soft limit goes down to it when needed.
 The limits count only a doc comment's text before its first tag, such
 as `@param`. A file type with no syntax is a hard break. The syntaxes
 are `JAVA`, `MARKUP`, `SLASH_STAR`, `HASH`, `POWERSHELL`, `SHELL`,
-`TYPESCRIPT`, `YAML`, `JAVA_TEXT` and `NONE`. See [Languages](#languages).
+`TYPESCRIPT`, `PYTHON`, `CSHARP`, `YAML`, `JAVA_TEXT` and `NONE`. See
+[Languages](#languages).
 
 ```xml
 <configuration>
@@ -96,6 +97,8 @@ and `memberDoc` limits apply to them, as they do in Java.
 | `TYPESCRIPT` | `ts`, `mts`, `cts`, `js`, `mjs`, `cjs` | `/** */` before a class, interface, enum, type alias or namespace, before the imports, or with `@packageDocumentation` | `/** */` before anything else, such as a method, property or function |
 | `POWERSHELL` | `ps1`, `psm1`, `psd1` | A script's comment-based help | A function's help: above it, or at the top or bottom of its body |
 | `SHELL` | `sh`, `bash`, `zsh`, `ksh` | The comment that opens the script, after `#!` | The comment on the lines right above a function |
+| `PYTHON` | `py`, `pyi`, `pyw` | The docstring of a module or a class | The docstring of a function or method |
+| `CSHARP` | `cs`, `csx` | `///` or `/** */` before a class, struct, interface, enum, record, delegate or namespace | `///` or `/** */` before anything else, such as a method, property or field |
 
 - **TypeScript and Angular.** Decorators such as `@Component(...)` and
   `@Input()` between a doc and its declaration are skipped. HTML
@@ -111,6 +114,20 @@ and `memberDoc` limits apply to them, as they do in Java.
 - **Shell.** In a function's comment, a section such as `Arguments:` or
   `Returns:`, as in the Google shell style guide, counts as a tag.
   Here-docs, `$#`, `${#name}` and `shellcheck` directives are skipped.
+- **Python.** A docstring is the string that comes first in a module, or
+  first in the body of a class or function. In a docstring, a Google
+  section such as `Args:`, a NumPy section such as `Parameters` over a
+  line of dashes, a Sphinx field such as `:param name:` and a `>>>`
+  doctest each count as a tag. Strings, f-strings, the `#!` line, the
+  encoding line and directives such as `# noqa`, `# type:` and
+  `# pylint:` are skipped.
+- **C#.** In an XML doc, the limits count only `<summary>` and
+  `<remarks>`. Each other element, such as `<param>`, `<returns>` or
+  `<exception>`, counts as a tag, and a `<code>` block is not counted.
+  A `<see cref="..."/>` counts as one word. Attributes such as
+  `[Serializable]` between a doc and its declaration are skipped.
+  Regular, verbatim, interpolated and raw strings, character literals
+  and preprocessor lines such as `#region` hold no comments.
 - **YAML** (`yaml`, `yml`). A `#` starts a comment only at the start of
   a line or after a space. Quoted strings and `|` or `>` block scalars,
   such as the script of a CI step, hold no comments. Every YAML comment

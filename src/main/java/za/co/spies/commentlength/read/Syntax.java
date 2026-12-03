@@ -24,6 +24,10 @@ public enum Syntax {
     SHELL,
     /** TypeScript or JavaScript, as in Angular, with doc comments and inline templates. */
     TYPESCRIPT,
+    /** {@code #} comments and docstrings in Python, with docstrings as docs. */
+    PYTHON,
+    /** C# line and block comments, with {@code ///} and {@code /** *}{@code /} XML docs. */
+    CSHARP,
     /** {@code #} comments in YAML, but not in quoted strings or block scalars. */
     YAML,
     /** Java line and block comments read as text, for Java snippets, Groovy and SCSS. */
@@ -55,6 +59,11 @@ public enum Syntax {
                     Map.entry("js", TYPESCRIPT),
                     Map.entry("mjs", TYPESCRIPT),
                     Map.entry("cjs", TYPESCRIPT),
+                    Map.entry("py", PYTHON),
+                    Map.entry("pyi", PYTHON),
+                    Map.entry("pyw", PYTHON),
+                    Map.entry("cs", CSHARP),
+                    Map.entry("csx", CSHARP),
                     Map.entry("yaml", YAML),
                     Map.entry("yml", YAML),
                     Map.entry("scss", JAVA_TEXT),
@@ -88,6 +97,8 @@ public enum Syntax {
             case POWERSHELL -> PowerShellComments.read(file, text);
             case SHELL -> ShellComments.read(file, text);
             case TYPESCRIPT -> TypeScriptComments.read(file, text);
+            case PYTHON -> PythonComments.read(file, text);
+            case CSHARP -> CSharpComments.read(file, text);
             case YAML -> YamlComments.read(file, text);
             case JAVA_TEXT ->
                     both(enclosed(file, text, SLASH_STAR_COMMENT), runs(file, text, "//"));
