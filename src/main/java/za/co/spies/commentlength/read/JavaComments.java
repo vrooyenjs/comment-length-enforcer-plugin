@@ -40,12 +40,9 @@ final class JavaComments {
         CompilationUnit unit =
                 result.getResult()
                         .filter(parsed -> result.isSuccessful())
-                        .orElseThrow(
-                                () ->
-                                        new IllegalStateException(
-                                                file
-                                                        + " is not valid Java: "
-                                                        + result.getProblems()));
+                        .orElseThrow(() ->
+                                new IllegalStateException(
+                                        file + " is not valid Java: " + result.getProblems()));
         List<Comment> comments = new ArrayList<>(unit.getAllComments());
         comments.sort(Comparator.comparingInt(JavaComments::lineOf));
         List<CommentBlock> blocks = new ArrayList<>();

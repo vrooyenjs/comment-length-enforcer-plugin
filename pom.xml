@@ -16,7 +16,8 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
-    <!-- The Maven API the plugin is built against. Provided by Maven at run time. -->
+    <!-- The Maven API the plugin is built against. Provided by Maven at run time.
+         Held at 3.9: a newer API makes the plugin require that Maven. -->
     <maven-plugin-api.version>3.9.16</maven-plugin-api.version>
     <maven-plugin-tools.version>3.16.0</maven-plugin-tools.version>
     <javaparser-core.version>3.28.2</javaparser-core.version>
@@ -24,33 +25,33 @@
     <!-- Every plugin of the lifecycle is pinned, so requirePluginVersions passes. -->
     <maven-clean-plugin.version>3.5.0</maven-clean-plugin.version>
     <maven-resources-plugin.version>3.5.0</maven-resources-plugin.version>
-    <maven-compiler-plugin.version>3.15.0</maven-compiler-plugin.version>
+    <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
     <maven-jar-plugin.version>3.5.1</maven-jar-plugin.version>
-    <maven-install-plugin.version>3.1.4</maven-install-plugin.version>
-    <maven-deploy-plugin.version>3.1.4</maven-deploy-plugin.version>
-    <maven-site-plugin.version>3.12.1</maven-site-plugin.version>
+    <maven-install-plugin.version>3.2.0</maven-install-plugin.version>
+    <maven-deploy-plugin.version>3.2.0</maven-deploy-plugin.version>
+    <maven-site-plugin.version>3.22.0</maven-site-plugin.version>
 
     <junit-bom.version>6.1.3</junit-bom.version>
     <assertj-core.version>3.27.7</assertj-core.version>
-    <maven-surefire-plugin.version>3.5.6</maven-surefire-plugin.version>
-    <maven-failsafe-plugin.version>3.5.6</maven-failsafe-plugin.version>
-    <maven-surefire-junit5-tree-reporter.version>1.5.1</maven-surefire-junit5-tree-reporter.version>
+    <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
+    <maven-failsafe-plugin.version>3.6.1</maven-failsafe-plugin.version>
+    <maven-surefire-junit5-tree-reporter.version>2.2.0</maven-surefire-junit5-tree-reporter.version>
     <maven-invoker-plugin.version>3.10.1</maven-invoker-plugin.version>
     <!-- Empty, so that Failsafe's argLine resolves when JaCoCo is skipped. -->
     <failsafeArgLine />
 
-    <maven-enforcer-plugin.version>3.6.3</maven-enforcer-plugin.version>
-    <extra-enforcer-rules.version>1.12.0</extra-enforcer-rules.version>
-    <spotless-maven-plugin.version>3.7.0</spotless-maven-plugin.version>
-    <spotless.google-java-format.version>1.35.0</spotless.google-java-format.version>
+    <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
+    <extra-enforcer-rules.version>1.13.0</extra-enforcer-rules.version>
+    <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
+    <spotless.google-java-format.version>2.0.0</spotless.google-java-format.version>
     <spotless.google-java-format.style>AOSP</spotless.google-java-format.style>
     <checkstyle-plugin.version>3.6.0</checkstyle-plugin.version>
-    <checkstyle-version>13.4.2</checkstyle-version>
+    <checkstyle-version>14.5.0</checkstyle-version>
     <pmd-plugin.version>3.28.0</pmd-plugin.version>
-    <pmd-core.version>7.25.0</pmd-core.version>
-    <spotbugs-maven-plugin.version>4.9.8.3</spotbugs-maven-plugin.version>
-    <jacoco-maven-plugin.version>0.8.14</jacoco-maven-plugin.version>
-    <dependency-check-maven.version>12.2.2</dependency-check-maven.version>
+    <pmd-core.version>7.30.0</pmd-core.version>
+    <spotbugs-maven-plugin.version>4.10.5.0</spotbugs-maven-plugin.version>
+    <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
+    <dependency-check-maven.version>13.0.0</dependency-check-maven.version>
     <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
 
     <maven-checkstyle-plugin.failOnViolation>true</maven-checkstyle-plugin.failOnViolation>

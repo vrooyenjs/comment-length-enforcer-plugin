@@ -80,8 +80,21 @@ class SyntaxTest {
     @Test
     void powershellHasBlockAndLineComments() {
         assertThat(Syntax.POWERSHELL.read(FILE, "<#\n.SYNOPSIS\nFour.\n#>\n# Five.\n"))
-                .extracting(CommentBlock::line, CommentBlock::text)
-                .containsExactly(tuple(1, ".SYNOPSIS\nFour."), tuple(5, "Five."));
+                .extracting(CommentBlock::line, CommentBlock::kind, CommentBlock::text)
+                .containsExactly(
+                        tuple(1, CommentKind.TYPE_DOC, "Four."),
+                        tuple(5, CommentKind.OTHER, "Five."));
+    }
+
+    @Test
+    void angularShellAndPowerShellTypesHaveASyntax() {
+        assertThat(Syntax.DEFAULTS)
+                .containsEntry("ts", Syntax.TYPESCRIPT)
+                .containsEntry("js", Syntax.TYPESCRIPT)
+                .containsEntry("scss", Syntax.JAVA_TEXT)
+                .containsEntry("sh", Syntax.SHELL)
+                .containsEntry("bash", Syntax.SHELL)
+                .containsEntry("psm1", Syntax.POWERSHELL);
     }
 
     @Test

@@ -41,12 +41,12 @@ class ProjectCommentsTest {
     @Test
     void aTypeWithNoSyntaxIsUnknownOnceAndIgnoredFilesAreSkipped() throws IOException {
         write(".gitignore", "target/\n");
-        write("a.yaml", "# One.\n");
-        write("b/c.yaml", "# Two.\n");
+        write("a.toml", "# One.\n");
+        write("b/c.toml", "# Two.\n");
         write("target/d.bin", "");
 
         ProjectComments comments = ProjectComments.read(root, Syntax.DEFAULTS);
 
-        assertThat(comments.unknownTypes()).containsExactly(Path.of("a.yaml"));
+        assertThat(comments.unknownTypes()).containsExactly(Path.of("a.toml"));
     }
 }

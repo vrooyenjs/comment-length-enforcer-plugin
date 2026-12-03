@@ -1,0 +1,9 @@
+# One. Two. Three. Four. Five. Six. Seven.
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          # A. B. C. D. E. F. G. H. This is script text, not a comment.
+          ./build.sh

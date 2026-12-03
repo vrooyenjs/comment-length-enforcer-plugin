@@ -16,11 +16,17 @@ public enum Syntax {
     MARKUP,
     /** Block comments between a slash-star and a star-slash, as in CSS. */
     SLASH_STAR,
-    /** Whole lines after {@code #}, as in properties files and shell scripts. */
+    /** Whole lines after {@code #}, as in properties files. */
     HASH,
-    /** {@code <# #>} and whole lines after {@code #}, as in PowerShell. */
+    /** {@code <# #>} blocks and {@code #} comments, as in PowerShell, with help as a doc. */
     POWERSHELL,
-    /** Java line and block comments read as text, for Java snippets and Groovy. */
+    /** {@code #} comments in a shell script, such as Bash, with doc comments on functions. */
+    SHELL,
+    /** TypeScript or JavaScript, as in Angular, with doc comments and inline templates. */
+    TYPESCRIPT,
+    /** {@code #} comments in YAML, but not in quoted strings or block scalars. */
+    YAML,
+    /** Java line and block comments read as text, for Java snippets, Groovy and SCSS. */
     JAVA_TEXT,
     /** No comments to read, as in JSON. */
     NONE;
@@ -37,6 +43,22 @@ public enum Syntax {
                     Map.entry("gitignore", HASH),
                     Map.entry("pl", HASH),
                     Map.entry("ps1", POWERSHELL),
+                    Map.entry("psm1", POWERSHELL),
+                    Map.entry("psd1", POWERSHELL),
+                    Map.entry("sh", SHELL),
+                    Map.entry("bash", SHELL),
+                    Map.entry("zsh", SHELL),
+                    Map.entry("ksh", SHELL),
+                    Map.entry("ts", TYPESCRIPT),
+                    Map.entry("mts", TYPESCRIPT),
+                    Map.entry("cts", TYPESCRIPT),
+                    Map.entry("js", TYPESCRIPT),
+                    Map.entry("mjs", TYPESCRIPT),
+                    Map.entry("cjs", TYPESCRIPT),
+                    Map.entry("yaml", YAML),
+                    Map.entry("yml", YAML),
+                    Map.entry("scss", JAVA_TEXT),
+                    Map.entry("less", JAVA_TEXT),
                     Map.entry("jsh", JAVA_TEXT),
                     Map.entry("groovy", JAVA_TEXT),
                     Map.entry("json", NONE),
@@ -48,9 +70,6 @@ public enum Syntax {
 
     /** A CSS or Java block comment. */
     private static final Pattern SLASH_STAR_COMMENT = Pattern.compile("(?s)/\\*(.*?)\\*/");
-
-    /** A PowerShell block comment. */
-    private static final Pattern POWERSHELL_COMMENT = Pattern.compile("(?s)<#(.*?)#>");
 
     /**
      * The comment blocks of a file in this syntax.
@@ -66,8 +85,10 @@ public enum Syntax {
             case MARKUP -> enclosed(file, text, MARKUP_COMMENT);
             case SLASH_STAR -> enclosed(file, text, SLASH_STAR_COMMENT);
             case HASH -> runs(file, text, "#");
-            case POWERSHELL ->
-                    both(enclosed(file, text, POWERSHELL_COMMENT), runs(file, text, "#"));
+            case POWERSHELL -> PowerShellComments.read(file, text);
+            case SHELL -> ShellComments.read(file, text);
+            case TYPESCRIPT -> TypeScriptComments.read(file, text);
+            case YAML -> YamlComments.read(file, text);
             case JAVA_TEXT ->
                     both(enclosed(file, text, SLASH_STAR_COMMENT), runs(file, text, "//"));
             case NONE -> List.of();
@@ -112,7 +133,7 @@ public enum Syntax {
 
     /**
      * The comments that fill whole lines after a marker; lines that follow each other are one
-     * block. A {@code #!} line and a {@code #>} block end are not comments.
+     * block. A {@code #!} line is not a comment.
      *
      * @param file the file
      * @param text its text
@@ -126,7 +147,7 @@ public enum Syntax {
         int start = 0;
         for (int i = 0; i <= lines.length; i++) {
             String line = i < lines.length ? lines[i].strip() : "";
-            if (line.startsWith(marker) && !line.startsWith("#!") && !line.startsWith("#>")) {
+            if (line.startsWith(marker) && !line.startsWith("#!")) {
                 if (run.isEmpty()) {
                     start = i + 1;
                 }

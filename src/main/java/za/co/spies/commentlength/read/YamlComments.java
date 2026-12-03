@@ -1,0 +1,160 @@
+package za.co.spies.commentlength.read;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
+
+/**
+ * Reads the comment blocks of a YAML file. A {@code #} starts a comment only at the start of a line
+ * or after a space, and never inside a quoted string or a {@code |} or {@code >} block scalar.
+ */
+final class YamlComments {
+
+    /**
+     * The end of a line's code that starts a block scalar, such as {@code key: |} or {@code - >-}.
+     */
+    private static final Pattern BLOCK_SCALAR = Pattern.compile("(?:^|[\\s:])[|>][0-9+-]*$");
+
+    /** The characters after which a quote opens a quoted string, rather than sitting in a word. */
+    private static final String QUOTE_AFTER = ":-,[{?";
+
+    /** A comment that tells an editor which schema to use, not prose. */
+    private static final String SCHEMA_DIRECTIVE = "yaml-language-server:";
+
+    /** The scan of the text. */
+    private final Scan scan;
+
+    /** The text. */
+    private final String text;
+
+    /** The quote of the string that is open, or 0 if none is. */
+    private char quote;
+
+    /** The indent of the line that started the open block scalar, or -1 if none is open. */
+    private int blockIndent = -1;
+
+    /**
+     * Starts a reader of a text.
+     *
+     * @param text the text
+     */
+    private YamlComments(String text) {
+        this.scan = new Scan(text);
+        this.text = text;
+    }
+
+    /**
+     * The comment blocks of a YAML file. Whole-line comments on lines that follow each other are
+     * one block. Each is another comment: YAML has no doc comments.
+     *
+     * @param file the file
+     * @param text its text
+     * @return the blocks, in the order of the file
+     */
+    static List<CommentBlock> read(Path file, String text) {
+        YamlComments reader = new YamlComments(text);
+        int start = 0;
+        while (start <= text.length()) {
+            int end = reader.scan.lineEnd(start);
+            reader.line(start, end);
+            start = end + 1;
+        }
+        List<CommentBlock> blocks = new ArrayList<>();
+        for (List<RawComment> run : reader.scan.runs()) {
+            blocks.add(
+                    new CommentBlock(
+                            file,
+                            reader.scan.line(run.getFirst().start()),
+                            CommentKind.OTHER,
+                            Scan.words(run)));
+        }
+        return blocks;
+    }
+
+    /**
+     * Reads one line.
+     *
+     * @param start where it starts
+     * @param end where its line break is
+     */
+    private void line(int start, int end) {
+        String line = text.substring(start, end);
+        int indent = line.length() - line.stripLeading().length();
+        if (blockIndent >= 0) {
+            if (line.isBlank() || indent > blockIndent) {
+                scan.blank(start, end);
+                return;
+            }
+            blockIndent = -1;
+        }
+        int codeEnd = end;
+        for (int i = start + indent; i < end; i++) {
+            char c = text.charAt(i);
+            if (quote != 0) {
+                i = inQuote(i, c);
+            } else if (c == '#' && (i == start || Character.isWhitespace(text.charAt(i - 1)))) {
+                comment(i, end);
+                codeEnd = i;
+                break;
+            } else if ((c == Scan.SINGLE_QUOTE || c == Scan.DOUBLE_QUOTE) && opensQuote(start, i)) {
+                quote = c;
+            }
+        }
+        if (quote == 0 && BLOCK_SCALAR.matcher(text.substring(start, codeEnd).strip()).find()) {
+            blockIndent = indent;
+        }
+    }
+
+    /**
+     * Reads a character of a quoted string, and closes the string at its closing quote. Two single
+     * quotes in a single-quoted string are one quote, and a backslash escapes in a double-quoted
+     * one.
+     *
+     * @param i where the character is
+     * @param c the character
+     * @return where the last character it read is
+     */
+    private int inQuote(int i, char c) {
+        boolean pair = i + 1 < text.length() && text.charAt(i + 1) == quote;
+        if (quote == Scan.DOUBLE_QUOTE && c == Scan.BACKSLASH
+                || quote == Scan.SINGLE_QUOTE && c == quote && pair) {
+            scan.blank(i, i + 2);
+            return i + 1;
+        }
+        if (c == quote) {
+            quote = 0;
+        } else {
+            scan.blank(i, i + 1);
+        }
+        return i;
+    }
+
+    /**
+     * Whether a quote opens a string: at the start of a value, not inside a plain word such as
+     * {@code it's}.
+     *
+     * @param start where the line starts
+     * @param i where the quote is
+     * @return true if it opens a string
+     */
+    private boolean opensQuote(int start, int i) {
+        String before = text.substring(start, i).stripTrailing();
+        return before.isEmpty() || QUOTE_AFTER.indexOf(before.charAt(before.length() - 1)) >= 0;
+    }
+
+    /**
+     * Records a comment, unless it is a schema directive.
+     *
+     * @param i where its {@code #} is
+     * @param end where its line ends
+     */
+    private void comment(int i, int end) {
+        String body = text.substring(i + 1, end).strip();
+        if (body.startsWith(SCHEMA_DIRECTIVE)) {
+            scan.blank(i, end);
+        } else {
+            scan.comment(i, end, true, false, body);
+        }
+    }
+}

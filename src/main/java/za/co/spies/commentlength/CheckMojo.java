@@ -62,7 +62,7 @@ public class CheckMojo extends AbstractMojo {
     /** The words that describe old code. */
     @Parameter WordListSettings historyWords;
 
-    /** The syntax of each file type, over the defaults: for example {@code <yaml>HASH</yaml>}. */
+    /** The syntax of each file type, over the defaults: for example {@code <toml>HASH</toml>}. */
     @Parameter Map<String, String> syntaxes;
 
     /** Makes the goal; Maven sets its parameters. */
@@ -190,9 +190,8 @@ public class CheckMojo extends AbstractMojo {
     Map<String, Syntax> allSyntaxes() {
         Map<String, Syntax> all = new HashMap<>(Syntax.DEFAULTS);
         if (syntaxes != null) {
-            syntaxes.forEach(
-                    (type, name) ->
-                            all.put(type, Syntax.valueOf(name.strip().toUpperCase(Locale.ROOT))));
+            syntaxes.forEach((type, name) ->
+                    all.put(type, Syntax.valueOf(name.strip().toUpperCase(Locale.ROOT))));
         }
         return all;
     }

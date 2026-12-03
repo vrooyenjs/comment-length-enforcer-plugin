@@ -53,8 +53,8 @@ If you set only a hard limit, the soft limit goes down to it when needed.
 
 The limits count only a doc comment's text before its first tag, such
 as `@param`. A file type with no syntax is a hard break. The syntaxes
-are `JAVA`, `MARKUP`, `SLASH_STAR`, `HASH`, `POWERSHELL`, `JAVA_TEXT`
-and `NONE`.
+are `JAVA`, `MARKUP`, `SLASH_STAR`, `HASH`, `POWERSHELL`, `SHELL`,
+`TYPESCRIPT`, `YAML`, `JAVA_TEXT` and `NONE`. See [Languages](#languages).
 
 ```xml
 <configuration>
@@ -76,7 +76,7 @@ and `NONE`.
     <pattern>\bno longer\b</pattern>
   </historyWords>
   <syntaxes>
-    <yaml>HASH</yaml>
+    <toml>HASH</toml>
   </syntaxes>
 </configuration>
 ```
@@ -84,6 +84,40 @@ and `NONE`.
 The properties `comment-length-enforcer.skip` and
 `comment-length-enforcer.failOnViolation` set the last two from the
 command line.
+
+## Languages
+
+Each syntax below skips strings, so a `#` or `//` inside a string is
+not read as a comment. Some comments count as docs, so the `typeDoc`
+and `memberDoc` limits apply to them, as they do in Java.
+
+| Syntax | File types | Type doc | Member doc |
+|--------|------------|----------|------------|
+| `TYPESCRIPT` | `ts`, `mts`, `cts`, `js`, `mjs`, `cjs` | `/** */` before a class, interface, enum, type alias or namespace, before the imports, or with `@packageDocumentation` | `/** */` before anything else, such as a method, property or function |
+| `POWERSHELL` | `ps1`, `psm1`, `psd1` | A script's comment-based help | A function's help: above it, or at the top or bottom of its body |
+| `SHELL` | `sh`, `bash`, `zsh`, `ksh` | The comment that opens the script, after `#!` | The comment on the lines right above a function |
+
+- **TypeScript and Angular.** Decorators such as `@Component(...)` and
+  `@Input()` between a doc and its declaration are skipped. HTML
+  comments in a component's inline `template` and CSS comments in its
+  inline `styles` are read as other comments. Template literals and
+  regular expressions hold no comments. `/// <reference>` lines are
+  skipped. An Angular template file (`.html`) is read as `MARKUP`, and a
+  `.scss` or `.less` file as `JAVA_TEXT`.
+- **PowerShell.** In help, the limits count only `.SYNOPSIS` and
+  `.DESCRIPTION`. Each other section, such as `.PARAMETER` or
+  `.EXAMPLE`, counts as a tag. Here-strings, `#requires`, `#region` and
+  the signature block are skipped.
+- **Shell.** In a function's comment, a section such as `Arguments:` or
+  `Returns:`, as in the Google shell style guide, counts as a tag.
+  Here-docs, `$#`, `${#name}` and `shellcheck` directives are skipped.
+- **YAML** (`yaml`, `yml`). A `#` starts a comment only at the start of
+  a line or after a space. Quoted strings and `|` or `>` block scalars,
+  such as the script of a CI step, hold no comments. Every YAML comment
+  is another comment. A `yaml-language-server` directive is skipped.
+
+A line comment after code on the same line is a comment of its own. It
+does not join a run of line comments.
 
 ## Tests
 
