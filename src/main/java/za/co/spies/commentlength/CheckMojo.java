@@ -82,15 +82,15 @@ public class CheckMojo extends AbstractMojo {
             getLog().info("Comment check skipped.");
             return;
         }
-        long failures;
+        long hardBreaks;
         try {
-            failures = check(root.toPath(), rules(), allSyntaxes());
+            hardBreaks = check(root.toPath(), rules(), allSyntaxes());
         } catch (IOException | IllegalArgumentException | IllegalStateException e) {
             throw new MojoExecutionException("The comment check cannot run: " + e.getMessage(), e);
         }
-        if (failures > 0 && failOnViolation) {
+        if (hardBreaks > 0 && failOnViolation) {
             throw new MojoFailureException(
-                    "Comment breaks over a hard limit: " + failures + ". Each is listed above.");
+                    "Comment breaks over a hard limit: " + hardBreaks + ". Each is listed above.");
         }
     }
 
@@ -106,11 +106,11 @@ public class CheckMojo extends AbstractMojo {
     private long check(Path folder, Rules rules, Map<String, Syntax> types) throws IOException {
         Consumer<CharSequence> fail = failOnViolation ? getLog()::error : getLog()::warn;
         ProjectComments comments = ProjectComments.read(folder, types);
-        long failures = 0;
-        long warnings = 0;
+        long hardBreaks = 0;
+        long softBreaks = 0;
         for (Path file : comments.unknownTypes()) {
             fail.accept(nameOf(file) + " has a file type with no syntax. Set one in <syntaxes>.");
-            failures++;
+            hardBreaks++;
         }
         for (CommentBlock block : comments.blocks()) {
             for (Finding finding : rules.check(block)) {
@@ -122,22 +122,22 @@ public class CheckMojo extends AbstractMojo {
                                 + finding.why();
                 if (finding.severity() == Severity.FAIL) {
                     fail.accept(line);
-                    failures++;
+                    hardBreaks++;
                 } else {
                     getLog().warn(line);
-                    warnings++;
+                    softBreaks++;
                 }
             }
         }
         getLog().info(
                         "Checked comment blocks: "
                                 + comments.blocks().size()
-                                + ". Warnings: "
-                                + warnings
-                                + ". Failures: "
-                                + failures
+                                + ". Soft breaks: "
+                                + softBreaks
+                                + ". Hard breaks: "
+                                + hardBreaks
                                 + ".");
-        return failures;
+        return hardBreaks;
     }
 
     /**

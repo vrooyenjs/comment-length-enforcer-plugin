@@ -28,7 +28,7 @@ class CheckMojoTest {
 
     /** The line for a clean project of one block. */
     private static final String ONE_CLEAN =
-            "INFO Checked comment blocks: 1. Warnings: 0. Failures: 0.";
+            "INFO Checked comment blocks: 1. Soft breaks: 0. Hard breaks: 0.";
 
     /** A log that keeps its lines, each with its level. */
     private static final class KeptLog extends SystemStreamLog {
@@ -107,7 +107,7 @@ class CheckMojoTest {
         assertThat(log.lines)
                 .containsExactly(
                         "WARN A.java:1 has 5 sentences; the soft limit is 4.",
-                        "INFO Checked comment blocks: 1. Warnings: 1. Failures: 0.");
+                        "INFO Checked comment blocks: 1. Soft breaks: 1. Hard breaks: 0.");
     }
 
     @Test
@@ -127,7 +127,10 @@ class CheckMojoTest {
 
         mojo.execute();
 
-        assertThat(log.lines).contains("WARN A.java:1 has 7 sentences; the hard limit is 6.");
+        assertThat(log.lines)
+                .containsExactly(
+                        "WARN A.java:1 has 7 sentences; the hard limit is 6.",
+                        "INFO Checked comment blocks: 1. Soft breaks: 0. Hard breaks: 1.");
     }
 
     @Test
