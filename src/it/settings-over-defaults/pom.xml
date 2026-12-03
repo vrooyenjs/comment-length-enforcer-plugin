@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>za.co.spies.it</groupId>
+  <artifactId>settings-over-defaults</artifactId>
+  <version>1</version>
+  <packaging>pom</packaging>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>@project.groupId@</groupId>
+        <artifactId>@project.artifactId@</artifactId>
+        <version>@project.version@</version>
+        <configuration>
+          <typeDoc>
+            <hardSentences>8</hardSentences>
+          </typeDoc>
+          <fileTypes>
+            <fileType>
+              <type>xml</type>
+              <softSentences>1</softSentences>
+            </fileType>
+          </fileTypes>
+          <historyWords>
+            <severity>WARN</severity>
+          </historyWords>
+          <syntaxes>
+            <yaml>HASH</yaml>
+          </syntaxes>
+        </configuration>
+        <executions>
+          <execution>
+            <goals>
+              <goal>check</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+  <!-- One. Two. -->
+</project>

@@ -20,7 +20,7 @@ public enum Syntax {
     HASH,
     /** {@code <# #>} and whole lines after {@code #}, as in PowerShell. */
     POWERSHELL,
-    /** Java line and block comments read as text, for snippets that JavaParser cannot read. */
+    /** Java line and block comments read as text, for Java snippets and Groovy. */
     JAVA_TEXT,
     /** No comments to read, as in JSON. */
     NONE;
@@ -38,6 +38,7 @@ public enum Syntax {
                     Map.entry("pl", HASH),
                     Map.entry("ps1", POWERSHELL),
                     Map.entry("jsh", JAVA_TEXT),
+                    Map.entry("groovy", JAVA_TEXT),
                     Map.entry("json", NONE),
                     Map.entry("txt", NONE),
                     Map.entry("md", NONE));

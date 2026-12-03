@@ -35,6 +35,7 @@
     <maven-surefire-plugin.version>3.5.6</maven-surefire-plugin.version>
     <maven-failsafe-plugin.version>3.5.6</maven-failsafe-plugin.version>
     <maven-surefire-junit5-tree-reporter.version>1.5.1</maven-surefire-junit5-tree-reporter.version>
+    <maven-invoker-plugin.version>3.10.1</maven-invoker-plugin.version>
     <!-- Empty, so that Failsafe's argLine resolves when JaCoCo is skipped. -->
     <failsafeArgLine />
 
@@ -70,6 +71,7 @@
     <spotbugs.skip>false</spotbugs.skip>
     <surefire.skip>false</surefire.skip>
     <failsafe.skip>false</failsafe.skip>
+    <invoker.skip>false</invoker.skip>
     <jacoco.skip>false</jacoco.skip>
     <dependency-check.skip>false</dependency-check.skip>
     <maven.javadoc.skip>false</maven.javadoc.skip>
@@ -393,6 +395,35 @@
         <configuration>
           <goalPrefix>comment-length-enforcer</goalPrefix>
         </configuration>
+      </plugin>
+
+      <!-- Runs the check goal on the sample projects in src/it, each with its verify.groovy. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-invoker-plugin</artifactId>
+        <version>${maven-invoker-plugin.version}</version>
+        <configuration>
+          <skipInvocation>${invoker.skip}</skipInvocation>
+          <cloneProjectsTo>${project.build.directory}/it</cloneProjectsTo>
+          <!-- Copies each .gitignore too, which keeps build.log out of the check. -->
+          <cloneAllFiles>true</cloneAllFiles>
+          <localRepositoryPath>${project.build.directory}/local-repo</localRepositoryPath>
+          <settingsFile>src/it/settings.xml</settingsFile>
+          <goals>
+            <goal>validate</goal>
+          </goals>
+          <postBuildHookScript>verify</postBuildHookScript>
+          <streamLogsOnFailures>true</streamLogsOnFailures>
+        </configuration>
+        <executions>
+          <execution>
+            <id>integration-test</id>
+            <goals>
+              <goal>install</goal>
+              <goal>run</goal>
+            </goals>
+          </execution>
+        </executions>
       </plugin>
 
       <!-- The quality gates. None is behind a profile: each runs on every build. -->
