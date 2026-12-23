@@ -42,7 +42,7 @@
          Held at 3.9: a newer API makes the plugin require that Maven. -->
     <maven-plugin-api.version>3.9.16</maven-plugin-api.version>
     <maven-plugin-tools.version>3.16.0</maven-plugin-tools.version>
-    <javaparser-core.version>3.28.2</javaparser-core.version>
+    <javaparser-core.version>3.29.0</javaparser-core.version>
 
     <!-- Every plugin of the lifecycle is pinned, so requirePluginVersions passes. -->
     <maven-clean-plugin.version>3.5.0</maven-clean-plugin.version>
@@ -56,15 +56,15 @@
 
     <junit-bom.version>6.1.3</junit-bom.version>
     <assertj-core.version>3.27.7</assertj-core.version>
-    <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
-    <maven-failsafe-plugin.version>3.6.1</maven-failsafe-plugin.version>
-    <maven-surefire-junit5-tree-reporter.version>2.2.0</maven-surefire-junit5-tree-reporter.version>
+    <maven-surefire-plugin.version>3.7.0</maven-surefire-plugin.version>
+    <maven-failsafe-plugin.version>3.7.0</maven-failsafe-plugin.version>
+    <maven-surefire-junit5-tree-reporter.version>2.2.1</maven-surefire-junit5-tree-reporter.version>
     <maven-invoker-plugin.version>3.10.1</maven-invoker-plugin.version>
     <!-- Empty, so that Failsafe's argLine resolves when JaCoCo is skipped. -->
     <failsafeArgLine />
 
     <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
-    <extra-enforcer-rules.version>1.13.0</extra-enforcer-rules.version>
+    <extra-enforcer-rules.version>1.14.0</extra-enforcer-rules.version>
     <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
     <spotless.google-java-format.version>2.0.0</spotless.google-java-format.version>
     <spotless.google-java-format.style>AOSP</spotless.google-java-format.style>
@@ -74,7 +74,7 @@
     <pmd-core.version>7.30.0</pmd-core.version>
     <spotbugs-maven-plugin.version>4.10.5.0</spotbugs-maven-plugin.version>
     <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
-    <dependency-check-maven.version>13.0.0</dependency-check-maven.version>
+    <dependency-check-maven.version>13.1.0</dependency-check-maven.version>
     <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
     <maven-dependency-plugin.version>3.11.0</maven-dependency-plugin.version>
 
