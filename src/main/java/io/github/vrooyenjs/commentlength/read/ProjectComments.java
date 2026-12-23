@@ -1,6 +1,10 @@
 package io.github.vrooyenjs.commentlength.read;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -46,9 +50,31 @@ public record ProjectComments(List<CommentBlock> blocks, List<Path> unknownTypes
             if (syntax == null) {
                 unknown.putIfAbsent(type, root.relativize(file));
             } else if (syntax != Syntax.NONE) {
-                blocks.addAll(syntax.read(file, Files.readString(file)));
+                blocks.addAll(syntax.read(file, textOf(file)));
             }
         }
         return new ProjectComments(blocks, new ArrayList<>(unknown.values()));
+    }
+
+    /**
+     * A file's text, as UTF-8 if it is valid UTF-8 and else as ISO-8859-1, which reads any bytes.
+     * Older files, such as Java properties files, are often ISO-8859-1.
+     *
+     * @param file the file
+     * @return its text
+     * @throws IOException if it cannot be read
+     */
+    static String textOf(Path file) throws IOException {
+        byte[] bytes = Files.readAllBytes(file);
+        try {
+            return StandardCharsets.UTF_8
+                    .newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(bytes))
+                    .toString();
+        } catch (CharacterCodingException e) {
+            return new String(bytes, StandardCharsets.ISO_8859_1);
+        }
     }
 }

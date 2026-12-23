@@ -99,14 +99,17 @@ public enum Syntax {
     private static final Pattern MARKUP_COMMENT = Pattern.compile("(?s)<!--(.*?)-->");
 
     /**
-     * The comment blocks of a file in this syntax.
+     * The comment blocks of a file in this syntax. A byte order mark at the start is dropped, and
+     * each line ends with a line feed before the reader sees the text, so line ends never change
+     * what the reader finds.
      *
      * @param file the file
-     * @param text its text
+     * @param raw its text
      * @return the blocks
      * @throws IllegalStateException if a Java file is not valid Java
      */
-    public List<CommentBlock> read(Path file, String text) {
+    public List<CommentBlock> read(Path file, String raw) {
+        String text = raw.replaceFirst("^\uFEFF", "").replace("\r\n", "\n").replace('\r', '\n');
         return switch (this) {
             case JAVA -> JavaComments.read(file, text);
             case MARKUP -> enclosed(file, text, MARKUP_COMMENT);
@@ -129,14 +132,13 @@ public enum Syntax {
     }
 
     /**
-     * Whether a text is JSON rather than YAML: its first character, after any byte order mark and
-     * space, is a brace.
+     * Whether a text is JSON rather than YAML: its first character, after any space, is a brace.
      *
      * @param text the text
      * @return true if it starts with a brace
      */
     private static boolean isJson(String text) {
-        return text.replaceFirst("^\uFEFF", "").stripLeading().startsWith("{");
+        return text.stripLeading().startsWith("{");
     }
 
     /**

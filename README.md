@@ -60,7 +60,9 @@ The check needs the network. To build without it, such as offline with
 ```
 
 The goal reads each file that the root `.gitignore` does not ignore. It
-logs a soft break as a warning. It lists each hard break as
+reads a file as UTF-8, or as ISO-8859-1 if the file is not valid UTF-8.
+Windows and Unix line ends give the same results, and a byte order mark
+is skipped. It logs a soft break as a warning. It lists each hard break as
 `file:line why`, and then fails the build.
 
 ## Settings
