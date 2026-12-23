@@ -19,6 +19,12 @@ final class YamlComments {
     /** The characters after which a quote opens a quoted string, rather than sitting in a word. */
     private static final String QUOTE_AFTER = ":-,[{?";
 
+    /**
+     * The tags and anchors at the end of a line's code, such as CloudFormation's {@code !Sub} or
+     * {@code &name}, after which a quote still opens a string.
+     */
+    private static final Pattern NODE_PROPERTIES = Pattern.compile("(?:(?:^|\\s+)[!&]\\S*)+$");
+
     /** A comment that tells an editor which schema to use, not prose. */
     private static final String SCHEMA_DIRECTIVE = "yaml-language-server:";
 
@@ -139,7 +145,8 @@ final class YamlComments {
      * @return true if it opens a string
      */
     private boolean opensQuote(int start, int i) {
-        String before = text.substring(start, i).stripTrailing();
+        String before =
+                NODE_PROPERTIES.matcher(text.substring(start, i).stripTrailing()).replaceFirst("");
         return before.isEmpty() || QUOTE_AFTER.indexOf(before.charAt(before.length() - 1)) >= 0;
     }
 

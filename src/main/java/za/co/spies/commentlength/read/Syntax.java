@@ -40,6 +40,8 @@ public enum Syntax {
     HCL,
     /** {@code //} and block comments in Azure Bicep, but not in strings. */
     BICEP,
+    /** An AWS CloudFormation template: read as JSON if it starts with a brace, else as YAML. */
+    CLOUDFORMATION,
     /** No comments to read, as in plain text. */
     NONE;
 
@@ -89,6 +91,7 @@ public enum Syntax {
                     Map.entry("tofu", HCL),
                     Map.entry("bicep", BICEP),
                     Map.entry("bicepparam", BICEP),
+                    Map.entry("template", CLOUDFORMATION),
                     Map.entry("txt", NONE),
                     Map.entry("md", NONE));
 
@@ -119,8 +122,21 @@ public enum Syntax {
             case JSONC -> JsonComments.read(file, text);
             case HCL -> HclComments.read(file, text);
             case BICEP -> BicepComments.read(file, text);
+            case CLOUDFORMATION ->
+                    isJson(text) ? JsonComments.read(file, text) : YamlComments.read(file, text);
             case NONE -> List.of();
         };
+    }
+
+    /**
+     * Whether a text is JSON rather than YAML: its first character, after any byte order mark and
+     * space, is a brace.
+     *
+     * @param text the text
+     * @return true if it starts with a brace
+     */
+    private static boolean isJson(String text) {
+        return text.replaceFirst("^\uFEFF", "").stripLeading().startsWith("{");
     }
 
     /**

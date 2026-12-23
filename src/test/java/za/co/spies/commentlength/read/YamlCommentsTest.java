@@ -71,6 +71,28 @@ class YamlCommentsTest {
     }
 
     @Test
+    void cloudFormationTagsAndAnchorsComeBeforeAQuotedString() {
+        String text =
+                """
+                Resources:
+                  Topic:
+                    Type: AWS::SNS::Topic
+                    Properties:
+                      TopicName: !Sub "${AWS::StackName}-alerts #1"
+                      DisplayName: &name !Join ['', ['a #', !Ref Env]]
+                      KmsMasterKeyId: !!str 'alias/x # y' # One.
+                      Tags:
+                        - Key: Script
+                          Value: !Sub |
+                            # not one
+                """;
+
+        assertThat(Syntax.YAML.read(FILE, text))
+                .extracting(CommentBlock::line, CommentBlock::text)
+                .containsExactly(tuple(7, "One."));
+    }
+
+    @Test
     void yamlAndYmlHaveTheYamlSyntax() {
         assertThat(Syntax.DEFAULTS)
                 .containsEntry("yaml", Syntax.YAML)
