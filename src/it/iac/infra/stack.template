@@ -1,0 +1,7 @@
+AWSTemplateFormatVersion: "2010-09-09"
+# One. Two. Three. Four. Five. Six. Seven.
+Resources:
+  Topic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub "${AWS::StackName} # A. B. C. D. E. F. G. Not a comment."

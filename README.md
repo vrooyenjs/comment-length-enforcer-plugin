@@ -54,8 +54,8 @@ If you set only a hard limit, the soft limit goes down to it when needed.
 The limits count only a doc comment's text before its first tag, such
 as `@param`. A file type with no syntax is a hard break. The syntaxes
 are `JAVA`, `MARKUP`, `SLASH_STAR`, `HASH`, `POWERSHELL`, `SHELL`,
-`TYPESCRIPT`, `PYTHON`, `CSHARP`, `YAML`, `JAVA_TEXT` and `NONE`. See
-[Languages](#languages).
+`TYPESCRIPT`, `PYTHON`, `CSHARP`, `YAML`, `JAVA_TEXT`, `JSONC`, `HCL`,
+`BICEP`, `CLOUDFORMATION` and `NONE`. See [Languages](#languages).
 
 ```xml
 <configuration>
@@ -132,7 +132,25 @@ and `memberDoc` limits apply to them, as they do in Java.
   a line or after a space. Quoted strings and `|` or `>` block scalars,
   such as the script of a CI step, hold no comments. Every YAML comment
   is another comment. A `yaml-language-server` directive is skipped.
-
+  A quote after a tag or an anchor, as in CloudFormation's
+  `!Sub "${AWS::StackName} #1"`, still opens a string.
+- **JSON and Azure ARM** (`json`, `jsonc`). `JSONC` reads `//` and
+  `/* */` comments, as an ARM template may hold, and skips strings.
+  Plain JSON has no comments, so none are found in it.
+- **Terraform and HCL** (`tf`, `tfvars`, `hcl`, `tofu`, which covers
+  `.tftest.hcl` and `.pkr.hcl`). `HCL` reads `#`, `//` and `/* */`
+  comments. Strings with their `${}` and `%{}` templates, and `<<EOT` or
+  `<<-EOT` heredocs, such as a `user_data` script, hold no comments.
+  Directives of `tflint`, `tfsec`, `trivy`, `checkov` and `kics` are
+  skipped. A `.tf.json` file is read as `JSONC`.
+- **Azure Bicep** (`bicep`, `bicepparam`). `BICEP` reads `//` and
+  `/* */` comments. `'...'` strings with their `${}` templates and
+  `'''...'''` strings hold no comments. A `#` line, such as
+  `#disable-next-line`, is a directive, not a comment.
+- **AWS CloudFormation**. A template named `.yaml` or `.yml` is read as
+  `YAML`, and one named `.json` as `JSONC`. `CLOUDFORMATION`
+  (`template`) reads a template as JSON if it starts with `{`, and as
+  YAML if not. JSON templates cannot hold comments.
 - **Groovy, Jenkinsfiles, CSS, SCSS and Less.** `JAVA_TEXT` (`groovy`,
   `gradle`, `jsh`, `scss`, `less`, and a file named `Jenkinsfile` or
   ending in `.jenkinsfile`) reads `//` and `/* */` comments, and

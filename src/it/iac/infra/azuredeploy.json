@@ -1,0 +1,9 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  // One. Two. Three. Four. Five.
+  "variables": {
+    "url": "https://example.com/a // A. B. C. D. E. F. G. Not a comment."
+  },
+  "resources": []
+}
