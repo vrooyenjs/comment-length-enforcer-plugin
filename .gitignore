@@ -34,3 +34,8 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+### Claude Code ###
+CLAUDE.md
+CLAUDE.local.md
+.claude/
