@@ -36,6 +36,8 @@ public enum Syntax {
     JAVA_TEXT,
     /** {@code //} and block comments in JSON, as in an Azure ARM template, but not in strings. */
     JSONC,
+    /** {@code #}, {@code //} and block comments in HCL, as in Terraform, but not in strings. */
+    HCL,
     /** No comments to read, as in plain text. */
     NONE;
 
@@ -79,6 +81,10 @@ public enum Syntax {
                     Map.entry("jenkinsfile", JAVA_TEXT),
                     Map.entry("json", JSONC),
                     Map.entry("jsonc", JSONC),
+                    Map.entry("tf", HCL),
+                    Map.entry("tfvars", HCL),
+                    Map.entry("hcl", HCL),
+                    Map.entry("tofu", HCL),
                     Map.entry("txt", NONE),
                     Map.entry("md", NONE));
 
@@ -107,6 +113,7 @@ public enum Syntax {
             case YAML -> YamlComments.read(file, text);
             case JAVA_TEXT -> CStyleComments.read(file, text, true);
             case JSONC -> JsonComments.read(file, text);
+            case HCL -> HclComments.read(file, text);
             case NONE -> List.of();
         };
     }
