@@ -2,25 +2,22 @@
 <!--
   Repository configuration for this project only.
 
-  This is a personal repository. It has no parent POM and every dependency it
-  declares is published to Maven Central, so it has no business resolving
-  through the Silvermoon Artifactory: that needs credentials, is unreachable
-  off the corporate network, and would make a clean-machine build of a
-  personal project fail for a reason that has nothing to do with the code.
+  The project has no parent POM, and every dependency it declares is
+  published to Maven Central. So it resolves from Central alone, and a build
+  on a clean machine needs no private repository or credentials.
 
   Maven is pointed at this file by the settings flag in .mvn/maven.config, so a
   plain "mvn ..." from the project root picks it up with no flag to remember.
   Note that flag REPLACES ~/.m2/settings.xml rather than merging with it,
-  which is deliberate: the private repositories and their credentials live
-  there and are intentionally absent here. Nothing in this file is a secret.
+  which is deliberate: any private repositories and their credentials there
+  are left out of this build. Nothing in this file is a secret.
 
   The local repository is left at its default (~/.m2/repository), so the
-  cache is shared with every other build on this machine. Artifacts already
-  cached from Artifactory carry its repository id in their
-  _remote.repositories marker; Maven does not trust those against a
-  repository list that no longer names it, so the first build after this
-  change re-fetches them from Central. That is the intended behaviour and
-  not a fault.
+  cache is shared with every other build on this machine. An artifact cached
+  from another repository carries that repository's id in its
+  _remote.repositories marker. Maven does not trust it against a repository
+  list that does not name that id, so it fetches the artifact again from
+  Central. That is the intended behaviour and not a fault.
 -->
 <settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"
           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"

@@ -9,6 +9,28 @@
 
   <name>comment-length-enforcer-maven-plugin</name>
   <description>A Maven plugin that fails the build on a comment that is too long or that describes history instead of code.</description>
+  <url>https://github.com/vrooyenjs/comment-length-enforcer-plugin</url>
+
+  <licenses>
+    <license>
+      <name>MIT License</name>
+      <url>https://opensource.org/license/mit</url>
+      <distribution>repo</distribution>
+    </license>
+  </licenses>
+
+  <developers>
+    <developer>
+      <id>vanrooyenjs</id>
+      <name>vanrooyenjs</name>
+    </developer>
+  </developers>
+
+  <scm>
+    <connection>scm:git:https://github.com/vrooyenjs/comment-length-enforcer-plugin.git</connection>
+    <developerConnection>scm:git:https://github.com/vrooyenjs/comment-length-enforcer-plugin.git</developerConnection>
+    <url>https://github.com/vrooyenjs/comment-length-enforcer-plugin</url>
+  </scm>
 
   <properties>
     <java.version>25</java.version>
