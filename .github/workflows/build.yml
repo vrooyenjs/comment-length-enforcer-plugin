@@ -1,0 +1,79 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # A daily run finds new CVEs and keeps the NVD cache fresh.
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NVD_DATA: ~/.m2/repository/org/owasp/dependency-check-data
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Restore Maven dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            !${{ env.NVD_DATA }}
+          key: maven-${{ hashFiles('pom.xml', 'src/it/**/pom.xml') }}
+          restore-keys: maven-
+
+      # Each run saves the NVD data under a new key and restores the newest one.
+      - name: Restore NVD data
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.NVD_DATA }}
+          key: nvd-${{ github.run_id }}
+          restore-keys: nvd-
+
+      # Pull requests from forks get no secrets, so they skip the OWASP check.
+      - name: Build
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+          OSS_INDEX_TOKEN: ${{ secrets.OSS_INDEX_TOKEN }}
+          FROM_FORK: ${{ github.event.pull_request.head.repo.fork == true }}
+        run: |
+          skip=""
+          if [ "$FROM_FORK" = "true" ]; then skip="-Ddependency-check.skip"; fi
+          mvn --batch-mode --no-transfer-progress verify $skip
+
+      - name: Save NVD data
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.NVD_DATA }}
+          key: nvd-${{ github.run_id }}
+
+      - name: Upload reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: |
+            target/dependency-check-report.html
+            target/site/jacoco/
+            target/it/*/build.log
+          if-no-files-found: ignore
+          retention-days: 14
