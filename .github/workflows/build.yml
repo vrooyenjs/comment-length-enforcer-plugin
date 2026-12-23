@@ -36,8 +36,9 @@ jobs:
         with:
           path: |
             ~/.m2/repository
+            ~/.m2/wrapper
             !${{ env.NVD_DATA }}
-          key: maven-${{ hashFiles('pom.xml', 'src/it/**/pom.xml') }}
+          key: maven-${{ hashFiles('pom.xml', 'src/it/**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
           restore-keys: maven-
 
       # Each run saves the NVD data under a new key and restores the newest one.
@@ -57,7 +58,7 @@ jobs:
         run: |
           skip=""
           if [ "$FROM_FORK" = "true" ]; then skip="-Ddependency-check.skip"; fi
-          mvn --batch-mode --no-transfer-progress verify $skip
+          ./mvnw --batch-mode --no-transfer-progress verify $skip
 
       - name: Save NVD data
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}

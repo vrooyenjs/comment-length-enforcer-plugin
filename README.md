@@ -10,8 +10,12 @@ runs in `validate`, and fails the build on a comment that breaks a rule.
 There is no shared repository yet. Install the plugin into `~/.m2`:
 
 ```
-mvn install
+./mvnw install
 ```
+
+The build needs Java 25. The Maven Wrapper (`mvnw`, or `mvnw.cmd` on
+Windows) downloads the Maven version that the build uses, so you don't
+need to install Maven.
 
 The build runs the OWASP dependency check, which reads known
 vulnerabilities from the NVD and from Sonatype OSS Index. It needs two
