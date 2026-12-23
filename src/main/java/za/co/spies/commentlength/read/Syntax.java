@@ -38,6 +38,8 @@ public enum Syntax {
     JSONC,
     /** {@code #}, {@code //} and block comments in HCL, as in Terraform, but not in strings. */
     HCL,
+    /** {@code //} and block comments in Azure Bicep, but not in strings. */
+    BICEP,
     /** No comments to read, as in plain text. */
     NONE;
 
@@ -85,6 +87,8 @@ public enum Syntax {
                     Map.entry("tfvars", HCL),
                     Map.entry("hcl", HCL),
                     Map.entry("tofu", HCL),
+                    Map.entry("bicep", BICEP),
+                    Map.entry("bicepparam", BICEP),
                     Map.entry("txt", NONE),
                     Map.entry("md", NONE));
 
@@ -114,6 +118,7 @@ public enum Syntax {
             case JAVA_TEXT -> CStyleComments.read(file, text, true);
             case JSONC -> JsonComments.read(file, text);
             case HCL -> HclComments.read(file, text);
+            case BICEP -> BicepComments.read(file, text);
             case NONE -> List.of();
         };
     }
