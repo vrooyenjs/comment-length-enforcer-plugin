@@ -17,6 +17,14 @@ The build needs Java 25. The Maven Wrapper (`mvnw`, or `mvnw.cmd` on
 Windows) downloads the Maven version that the build uses, so you don't
 need to install Maven.
 
+The build is reproducible: the same source builds a byte-identical jar.
+To check it, build twice and compare:
+
+```
+./mvnw clean install
+./mvnw clean verify artifact:compare
+```
+
 The build runs the OWASP dependency check, which reads known
 vulnerabilities from the NVD and from Sonatype OSS Index. It needs two
 free keys in environment variables:

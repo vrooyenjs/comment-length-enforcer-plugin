@@ -37,6 +37,8 @@
     <maven.compiler.release>${java.version}</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+    <!-- Every file in the jar gets this time, so the same source builds the same bytes. -->
+    <project.build.outputTimestamp>2026-12-23T00:00:00Z</project.build.outputTimestamp>
 
     <!-- The Maven API the plugin is built against. Provided by Maven at run time.
          Held at 3.9: a newer API makes the plugin require that Maven. -->
@@ -53,6 +55,7 @@
     <maven-deploy-plugin.version>3.2.0</maven-deploy-plugin.version>
     <maven-site-plugin.version>3.22.0</maven-site-plugin.version>
     <maven-wrapper-plugin.version>3.3.4</maven-wrapper-plugin.version>
+    <maven-artifact-plugin.version>3.7.0</maven-artifact-plugin.version>
 
     <junit-bom.version>6.1.3</junit-bom.version>
     <assertj-core.version>3.27.7</assertj-core.version>
@@ -204,6 +207,11 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-wrapper-plugin</artifactId>
           <version>${maven-wrapper-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-artifact-plugin</artifactId>
+          <version>${maven-artifact-plugin.version}</version>
         </plugin>
 
         <!-- Surefire runs the unit tests and Failsafe the integration tests, split by name. -->
@@ -452,6 +460,24 @@
         <configuration>
           <goalPrefix>comment-length-enforcer</goalPrefix>
         </configuration>
+      </plugin>
+
+      <!-- Fails the build on a plugin version that is known to build different bytes each time. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-artifact-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>check-buildplan</id>
+            <goals>
+              <goal>check-buildplan</goal>
+            </goals>
+            <phase>validate</phase>
+            <configuration>
+              <failOnNonReproducible>true</failOnNonReproducible>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
 
       <!-- Runs the check goal on the sample projects in src/it, each with its verify.groovy. -->

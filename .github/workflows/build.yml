@@ -78,3 +78,11 @@ jobs:
             target/it/*/build.log
           if-no-files-found: ignore
           retention-days: 14
+
+      # Builds the jar twice and fails if the two differ in any byte.
+      # The gates above do not change the jar, so this build skips them.
+      - name: Check the build is reproducible
+        run: |
+          opts="--batch-mode --no-transfer-progress -DskipTests -Dinvoker.skip -Djacoco.skip -Ddependency-check.skip -Dpmd.skip -Dspotbugs.skip -Dcheckstyle.skip"
+          ./mvnw $opts clean install
+          ./mvnw $opts clean verify artifact:compare
