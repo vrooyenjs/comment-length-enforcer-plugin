@@ -11,6 +11,17 @@ There is no shared repository yet. Install the plugin into `~/.m2`:
 mvn install
 ```
 
+The build runs the OWASP dependency check, which reads known
+vulnerabilities from the NVD. It needs a free NVD API key, from
+https://nvd.nist.gov/developers/request-an-api-key, in the
+`NVD_API_KEY` environment variable. Without the key, the build stops at
+its start and says so. The first run downloads the NVD data into
+`~/.m2`, which takes some minutes; later runs fetch only the changes. A
+dependency with a CVSS score of 7 or more fails the build.
+
+The check needs the network. To build without it, such as offline with
+`-o`, pass `-Ddependency-check.skip`.
+
 ## Use
 
 ```xml
