@@ -46,7 +46,7 @@ The check needs the network. To build without it, such as offline with
 
 ```xml
 <plugin>
-  <groupId>za.co.spies</groupId>
+  <groupId>io.github.vrooyenjs</groupId>
   <artifactId>comment-length-enforcer-maven-plugin</artifactId>
   <version>1.0.0</version>
   <executions>
