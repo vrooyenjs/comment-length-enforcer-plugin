@@ -1,5 +1,7 @@
 # comment-length-enforcer-maven-plugin
 
+[![Build](https://github.com/vrooyenjs/comment-length-enforcer-plugin/actions/workflows/build.yml/badge.svg)](https://github.com/vrooyenjs/comment-length-enforcer-plugin/actions/workflows/build.yml)
+
 A Maven plugin that checks the comments of a project. Its `check` goal
 runs in `validate`, and fails the build on a comment that breaks a rule.
 
