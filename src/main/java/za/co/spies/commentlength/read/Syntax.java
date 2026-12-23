@@ -32,7 +32,9 @@ public enum Syntax {
     YAML,
     /** Java line and block comments read as text, for Java snippets, Groovy and SCSS. */
     JAVA_TEXT,
-    /** No comments to read, as in JSON. */
+    /** {@code //} and block comments in JSON, as in an Azure ARM template, but not in strings. */
+    JSONC,
+    /** No comments to read, as in plain text. */
     NONE;
 
     /** The syntax of each file type that a project has unless it says otherwise. */
@@ -70,7 +72,8 @@ public enum Syntax {
                     Map.entry("less", JAVA_TEXT),
                     Map.entry("jsh", JAVA_TEXT),
                     Map.entry("groovy", JAVA_TEXT),
-                    Map.entry("json", NONE),
+                    Map.entry("json", JSONC),
+                    Map.entry("jsonc", JSONC),
                     Map.entry("txt", NONE),
                     Map.entry("md", NONE));
 
@@ -102,6 +105,7 @@ public enum Syntax {
             case YAML -> YamlComments.read(file, text);
             case JAVA_TEXT ->
                     both(enclosed(file, text, SLASH_STAR_COMMENT), runs(file, text, "//"));
+            case JSONC -> JsonComments.read(file, text);
             case NONE -> List.of();
         };
     }

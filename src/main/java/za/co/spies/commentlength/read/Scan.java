@@ -218,6 +218,21 @@ final class Scan {
     }
 
     /**
+     * Records a block comment between a slash-star and a star-slash, as another comment. One with
+     * no star-slash runs to the end of the text.
+     *
+     * @param start where its slash-star is
+     * @return where it ends
+     */
+    int blockComment(int start) {
+        int close = source.indexOf("*/", start + 2);
+        int bodyEnd = close < 0 ? source.length() : close;
+        int end = close < 0 ? source.length() : close + 2;
+        comment(start, end, false, false, blockWords(source.substring(start + 2, bodyEnd)));
+        return end;
+    }
+
+    /**
      * Where the line that holds a place ends.
      *
      * @param from the place
