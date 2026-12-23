@@ -12,10 +12,16 @@ mvn install
 ```
 
 The build runs the OWASP dependency check, which reads known
-vulnerabilities from the NVD. It needs a free NVD API key, from
-https://nvd.nist.gov/developers/request-an-api-key, in the
-`NVD_API_KEY` environment variable. Without the key, the build stops at
-its start and says so. The first run downloads the NVD data into
+vulnerabilities from the NVD and from Sonatype OSS Index. It needs two
+free keys in environment variables:
+
+- `NVD_API_KEY`: an NVD API key, from
+  https://nvd.nist.gov/developers/request-an-api-key.
+- `OSS_INDEX_TOKEN`: a Sonatype Guide personal access token. Sign up at
+  https://guide.sonatype.com/register, then create one under Settings,
+  Personal Access Tokens.
+
+Without either one, the build stops at its start and says so. The first run downloads the NVD data into
 `~/.m2`, which takes some minutes; later runs fetch only the changes. A
 dependency with a CVSS score of 7 or more fails the build.
 

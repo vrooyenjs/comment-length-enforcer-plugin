@@ -83,6 +83,8 @@
     <spotbugs-maven-plugin.failOnError>true</spotbugs-maven-plugin.failOnError>
     <!-- The NVD API key is read from this environment variable, never from the POM. -->
     <dependency-check-maven.api-key-variable>NVD_API_KEY</dependency-check-maven.api-key-variable>
+    <!-- The Sonatype Guide token for OSS Index is read from this environment variable. -->
+    <dependency-check-maven.oss-index-token-variable>OSS_INDEX_TOKEN</dependency-check-maven.oss-index-token-variable>
     <dependency-check-maven.failBuildOnCVSS>7</dependency-check-maven.failBuildOnCVSS>
     <dependency-check-maven.autoUpdate>true</dependency-check-maven.autoUpdate>
     <dependency-check-maven.failOnError>true</dependency-check-maven.failOnError>
@@ -400,6 +402,9 @@
           <configuration>
             <skip>${dependency-check.skip}</skip>
             <nvdApiKeyEnvironmentVariable>${dependency-check-maven.api-key-variable}</nvdApiKeyEnvironmentVariable>
+            <!-- Guide ignores the user name and checks only the token. -->
+            <ossIndexUsername>dependency-check</ossIndexUsername>
+            <ossIndexPassword>${env.OSS_INDEX_TOKEN}</ossIndexPassword>
             <autoUpdate>${dependency-check-maven.autoUpdate}</autoUpdate>
             <failBuildOnCVSS>${dependency-check-maven.failBuildOnCVSS}</failBuildOnCVSS>
             <skipProvidedScope>true</skipProvidedScope>
@@ -649,10 +654,10 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-enforcer-plugin</artifactId>
         <executions>
-          <!-- The OWASP check cannot fetch the NVD data without a key, so a build without
-               one stops here, before the tests, rather than at the end. -->
+          <!-- The OWASP check cannot query the NVD or OSS Index without their keys, so a
+               build without them stops here, before the tests, rather than at the end. -->
           <execution>
-            <id>require-nvd-api-key</id>
+            <id>require-dependency-check-keys</id>
             <goals>
               <goal>enforce</goal>
             </goals>
@@ -663,6 +668,10 @@
                 <requireEnvironmentVariable>
                   <variableName>${dependency-check-maven.api-key-variable}</variableName>
                   <message>The OWASP dependency check needs an NVD API key. Set the ${dependency-check-maven.api-key-variable} environment variable to your key (free from https://nvd.nist.gov/developers/request-an-api-key), or pass -Ddependency-check.skip to build without the check.</message>
+                </requireEnvironmentVariable>
+                <requireEnvironmentVariable>
+                  <variableName>${dependency-check-maven.oss-index-token-variable}</variableName>
+                  <message>The OWASP dependency check needs a Sonatype Guide token for OSS Index. Set the ${dependency-check-maven.oss-index-token-variable} environment variable to your token (free from https://guide.sonatype.com/register, under Settings, Personal Access Tokens), or pass -Ddependency-check.skip to build without the check.</message>
                 </requireEnvironmentVariable>
               </rules>
             </configuration>
