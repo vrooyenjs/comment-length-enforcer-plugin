@@ -275,6 +275,20 @@
                 <spaceBeforeCloseEmptyElement>true</spaceBeforeCloseEmptyElement>
               </sortPom>
             </pom>
+            <!-- Whitespace rules only: the Groovy formatter downloads from outside Maven Central.
+                 Of src/it, only the verify scripts: the samples there are test input, and
+                 their line numbers are part of what the scripts check. -->
+            <formats>
+              <format>
+                <includes>
+                  <include>README.md</include>
+                  <include>.github/**/*.yml</include>
+                  <include>src/it/*/verify.groovy</include>
+                </includes>
+                <trimTrailingWhitespace />
+                <endWithNewline />
+              </format>
+            </formats>
           </configuration>
         </plugin>
         <plugin>
