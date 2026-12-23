@@ -1,0 +1,17 @@
+// One. Two. Three. Four. Five. Six. Seven.
+pipeline {
+  agent any
+  stages {
+    stage('Build') {
+      steps {
+        sh "mvn -B verify -Dout=target/*"
+        sh '''
+          // A. B. C. D. E. F. G. H. This is script text, not a comment.
+          curl https://example.com/a
+        '''
+        archiveArtifacts artifacts: 'target/*.jar, **/*.war'
+        junit "**/surefire-reports/*.xml" // Reads the test results.
+      }
+    }
+  }
+}

@@ -14,7 +14,7 @@ public enum Syntax {
     JAVA,
     /** {@code <!-- -->}, as in XML and HTML. */
     MARKUP,
-    /** Block comments between a slash-star and a star-slash, as in CSS. */
+    /** Block comments between a slash-star and a star-slash, as in CSS, but not in strings. */
     SLASH_STAR,
     /** Whole lines after {@code #}, as in properties files. */
     HASH,
@@ -30,7 +30,9 @@ public enum Syntax {
     CSHARP,
     /** {@code #} comments in YAML, but not in quoted strings or block scalars. */
     YAML,
-    /** Java line and block comments read as text, for Java snippets, Groovy and SCSS. */
+    /**
+     * Line and block comments outside strings, for Java snippets, Groovy, Jenkinsfiles and SCSS.
+     */
     JAVA_TEXT,
     /** {@code //} and block comments in JSON, as in an Azure ARM template, but not in strings. */
     JSONC,
@@ -72,6 +74,9 @@ public enum Syntax {
                     Map.entry("less", JAVA_TEXT),
                     Map.entry("jsh", JAVA_TEXT),
                     Map.entry("groovy", JAVA_TEXT),
+                    Map.entry("gradle", JAVA_TEXT),
+                    Map.entry("Jenkinsfile", JAVA_TEXT),
+                    Map.entry("jenkinsfile", JAVA_TEXT),
                     Map.entry("json", JSONC),
                     Map.entry("jsonc", JSONC),
                     Map.entry("txt", NONE),
@@ -79,9 +84,6 @@ public enum Syntax {
 
     /** An XML or HTML comment. */
     private static final Pattern MARKUP_COMMENT = Pattern.compile("(?s)<!--(.*?)-->");
-
-    /** A CSS or Java block comment. */
-    private static final Pattern SLASH_STAR_COMMENT = Pattern.compile("(?s)/\\*(.*?)\\*/");
 
     /**
      * The comment blocks of a file in this syntax.
@@ -95,7 +97,7 @@ public enum Syntax {
         return switch (this) {
             case JAVA -> JavaComments.read(file, text);
             case MARKUP -> enclosed(file, text, MARKUP_COMMENT);
-            case SLASH_STAR -> enclosed(file, text, SLASH_STAR_COMMENT);
+            case SLASH_STAR -> CStyleComments.read(file, text, false);
             case HASH -> runs(file, text, "#");
             case POWERSHELL -> PowerShellComments.read(file, text);
             case SHELL -> ShellComments.read(file, text);
@@ -103,8 +105,7 @@ public enum Syntax {
             case PYTHON -> PythonComments.read(file, text);
             case CSHARP -> CSharpComments.read(file, text);
             case YAML -> YamlComments.read(file, text);
-            case JAVA_TEXT ->
-                    both(enclosed(file, text, SLASH_STAR_COMMENT), runs(file, text, "//"));
+            case JAVA_TEXT -> CStyleComments.read(file, text, true);
             case JSONC -> JsonComments.read(file, text);
             case NONE -> List.of();
         };
@@ -173,19 +174,6 @@ public enum Syntax {
                 run.setLength(0);
             }
         }
-        return blocks;
-    }
-
-    /**
-     * Two lists of blocks as one.
-     *
-     * @param first the first
-     * @param second the second
-     * @return both
-     */
-    private static List<CommentBlock> both(List<CommentBlock> first, List<CommentBlock> second) {
-        List<CommentBlock> blocks = new ArrayList<>(first);
-        blocks.addAll(second);
         return blocks;
     }
 }

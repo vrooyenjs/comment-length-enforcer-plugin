@@ -133,6 +133,14 @@ and `memberDoc` limits apply to them, as they do in Java.
   such as the script of a CI step, hold no comments. Every YAML comment
   is another comment. A `yaml-language-server` directive is skipped.
 
+- **Groovy, Jenkinsfiles, CSS, SCSS and Less.** `JAVA_TEXT` (`groovy`,
+  `gradle`, `jsh`, `scss`, `less`, and a file named `Jenkinsfile` or
+  ending in `.jenkinsfile`) reads `//` and `/* */` comments, and
+  `SLASH_STAR` (`css`) reads only `/* */`. Both skip `'...'` and `"..."`
+  strings, `'''...'''` and `"""..."""` strings such as the script of a
+  `sh` step, Groovy's `$/.../$` strings and an unquoted `url(...)`, so
+  the `/*` in `'target/*.jar'` is not a comment.
+
 A line comment after code on the same line is a comment of its own. It
 does not join a run of line comments.
 
