@@ -75,6 +75,7 @@
     <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
     <dependency-check-maven.version>13.0.0</dependency-check-maven.version>
     <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
+    <maven-dependency-plugin.version>3.11.0</maven-dependency-plugin.version>
 
     <maven-checkstyle-plugin.failOnViolation>true</maven-checkstyle-plugin.failOnViolation>
     <maven-pmd-plugin.failOnViolation>true</maven-pmd-plugin.failOnViolation>
@@ -98,6 +99,7 @@
     <jacoco.skip>false</jacoco.skip>
     <dependency-check.skip>false</dependency-check.skip>
     <maven.javadoc.skip>false</maven.javadoc.skip>
+    <mdep.analyze.skip>false</mdep.analyze.skip>
   </properties>
 
   <dependencyManagement>
@@ -136,7 +138,12 @@
     </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>
-      <artifactId>junit-jupiter</artifactId>
+      <artifactId>junit-jupiter-api</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter-engine</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>
@@ -371,6 +378,20 @@
           </configuration>
         </plugin>
         <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-dependency-plugin</artifactId>
+          <version>${maven-dependency-plugin.version}</version>
+          <configuration>
+            <skip>${mdep.analyze.skip}</skip>
+            <failOnWarning>true</failOnWarning>
+            <outputXML>false</outputXML>
+            <!-- Surefire runs the tests on the engine; no test code names a class in it. -->
+            <ignoredUnusedDeclaredDependencies>
+              <ignoredUnusedDeclaredDependency>org.junit.jupiter:junit-jupiter-engine</ignoredUnusedDeclaredDependency>
+            </ignoredUnusedDeclaredDependencies>
+          </configuration>
+        </plugin>
+        <plugin>
           <groupId>org.owasp</groupId>
           <artifactId>dependency-check-maven</artifactId>
           <version>${dependency-check-maven.version}</version>
@@ -589,6 +610,21 @@
             <id>javadoc-check</id>
             <goals>
               <goal>javadoc-no-fork</goal>
+            </goals>
+            <phase>verify</phase>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- Each class the code uses comes from a declared dependency, and each declared
+           dependency is used. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>analyze-dependencies</id>
+            <goals>
+              <goal>analyze-only</goal>
             </goals>
             <phase>verify</phase>
           </execution>
