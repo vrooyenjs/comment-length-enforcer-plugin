@@ -17,6 +17,16 @@ final class CStyleComments {
     /** An unquoted CSS {@code url(...)}, which may hold a {@code //}. */
     private static final Pattern URL = Pattern.compile("url\\(\\s*[^'\"\\s)][^)]*\\)");
 
+    /** The characters after which a slash starts a Groovy string, not a division. */
+    private static final String SLASHY_AFTER_CHARS = "(,=:[?&|!~";
+
+    /** The words after which a slash starts a Groovy string, at the end of the code before it. */
+    private static final Pattern SLASHY_AFTER =
+            Pattern.compile("(?:^|[^\\w.])(?:return|case|in|assert)\\s+$");
+
+    /** How far back to look for a word before a slash. */
+    private static final int WORD_REACH = 20;
+
     /** The marker that opens and closes a triple-quoted string, after its quote. */
     private static final int TRIPLE = 3;
 
@@ -85,6 +95,9 @@ final class CStyleComments {
         if (c == '/' && next == '*') {
             return scan.blockComment(i);
         }
+        if (c == '/' && lineComments && slashyMayStart(i)) {
+            return slashy(i);
+        }
         if (c == Scan.SINGLE_QUOTE || c == Scan.DOUBLE_QUOTE) {
             String triple = String.valueOf(c).repeat(TRIPLE);
             return text.startsWith(triple, i) ? enclosed(i + TRIPLE, triple) : quoted(i, c);
@@ -100,6 +113,37 @@ final class CStyleComments {
             }
         }
         return i + 1;
+    }
+
+    /**
+     * Whether a slash can start a Groovy string: only where a value can start.
+     *
+     * @param i where the slash is
+     * @return true if it can
+     */
+    private boolean slashyMayStart(int i) {
+        return SLASHY_AFTER_CHARS.indexOf(scan.lastCode(i)) >= 0
+                || SLASHY_AFTER.matcher(text.substring(Math.max(0, i - WORD_REACH), i)).find();
+    }
+
+    /**
+     * Skips a Groovy string between slashes, such as {@code ~/a\/b/}. A backslash escapes only a
+     * slash. A slash with no closing slash on its line is a division after all.
+     *
+     * @param i where its opening slash is
+     * @return where it ends
+     */
+    private int slashy(int i) {
+        int end = scan.lineEnd(i);
+        int close = text.indexOf('/', i + 1);
+        while (close >= 0 && close < end && text.charAt(close - 1) == Scan.BACKSLASH) {
+            close = text.indexOf('/', close + 1);
+        }
+        if (close < 0 || close >= end) {
+            return i + 1;
+        }
+        scan.blank(i + 1, close);
+        return close + 1;
     }
 
     /**

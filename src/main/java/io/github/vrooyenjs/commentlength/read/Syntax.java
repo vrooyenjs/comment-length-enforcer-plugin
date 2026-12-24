@@ -20,7 +20,7 @@ public enum Syntax {
     POWERSHELL,
     /** {@code #} comments in a shell script, such as Bash, with doc comments on functions. */
     SHELL,
-    /** TypeScript or JavaScript, as in Angular, with doc comments and inline templates. */
+    /** TypeScript or JavaScript, as in Angular or React, with doc comments and inline templates. */
     TYPESCRIPT,
     /** {@code #} comments and docstrings in Python, with docstrings as docs. */
     PYTHON,
@@ -62,9 +62,11 @@ public enum Syntax {
                     Map.entry("zsh", SHELL),
                     Map.entry("ksh", SHELL),
                     Map.entry("ts", TYPESCRIPT),
+                    Map.entry("tsx", TYPESCRIPT),
                     Map.entry("mts", TYPESCRIPT),
                     Map.entry("cts", TYPESCRIPT),
                     Map.entry("js", TYPESCRIPT),
+                    Map.entry("jsx", TYPESCRIPT),
                     Map.entry("mjs", TYPESCRIPT),
                     Map.entry("cjs", TYPESCRIPT),
                     Map.entry("py", PYTHON),

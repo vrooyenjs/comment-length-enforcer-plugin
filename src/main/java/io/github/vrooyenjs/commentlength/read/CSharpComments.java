@@ -122,7 +122,7 @@ final class CSharpComments {
             return lineComment(i);
         }
         if (c == '/' && next == '*') {
-            return blockComment(i);
+            return scan.docComment(i);
         }
         if (c == '#' && scan.startsLine(i)) {
             return directive(i);
@@ -152,25 +152,6 @@ final class CSharpComments {
         boolean doc = text.startsWith("///", i) && !text.startsWith("////", i);
         String body = text.substring(Math.min(i + (doc ? 3 : 2), end), end);
         scan.comment(i, end, true, doc, doc ? body.strip() : body.replaceFirst("^/+", "").strip());
-        return end;
-    }
-
-    /**
-     * Records a block comment. One that opens with exactly two stars is a doc comment.
-     *
-     * @param i where its marker starts
-     * @return where it ends
-     */
-    private int blockComment(int i) {
-        int close = text.indexOf("*/", i + 2);
-        int end = close < 0 ? text.length() : close + 2;
-        int bodyEnd = close < 0 ? text.length() : close;
-        boolean doc =
-                text.startsWith("/**", i)
-                        && i + 3 <= bodyEnd
-                        && (i + 3 == bodyEnd || text.charAt(i + 3) != '*');
-        int bodyStart = Math.min(doc ? i + 3 : i + 2, bodyEnd);
-        scan.comment(i, end, false, doc, Scan.blockWords(text.substring(bodyStart, bodyEnd)));
         return end;
     }
 

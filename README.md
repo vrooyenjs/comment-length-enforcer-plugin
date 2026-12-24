@@ -127,7 +127,7 @@ and `memberDoc` limits apply to them, as they do in Java.
 
 | Syntax | File types | Type doc | Member doc |
 |--------|------------|----------|------------|
-| `TYPESCRIPT` | `ts`, `mts`, `cts`, `js`, `mjs`, `cjs` | `/** */` before a class, interface, enum, type alias or namespace, before the imports, or with `@packageDocumentation` | `/** */` before anything else, such as a method, property or function |
+| `TYPESCRIPT` | `ts`, `tsx`, `mts`, `cts`, `js`, `jsx`, `mjs`, `cjs` | `/** */` before a class, interface, enum, type alias or namespace, before the imports, or with `@packageDocumentation` | `/** */` before anything else, such as a method, property or function |
 | `POWERSHELL` | `ps1`, `psm1`, `psd1` | A script's comment-based help | A function's help: above it, or at the top or bottom of its body |
 | `SHELL` | `sh`, `bash`, `zsh`, `ksh` | The comment that opens the script, after `#!` | The comment on the lines right above a function |
 | `PYTHON` | `py`, `pyi`, `pyw` | The docstring of a module or a class | The docstring of a function or method |
@@ -144,7 +144,9 @@ and `memberDoc` limits apply to them, as they do in Java.
   inline `styles` are read as other comments. Template literals and
   regular expressions hold no comments. `/// <reference>` lines are
   skipped. An Angular template file (`.html`) is read as `MARKUP`, and a
-  `.scss` or `.less` file as `JAVA_TEXT`.
+  `.scss` or `.less` file as `JAVA_TEXT`. In a `.tsx`, `.jsx` or `.js`
+  file, the text of a JSX element holds no comments, but the code in its
+  braces may, as in `{/* ... */}`.
 - **PowerShell.** In help, the limits count only `.SYNOPSIS` and
   `.DESCRIPTION`. Each other section, such as `.PARAMETER` or
   `.EXAMPLE`, counts as a tag. Here-strings, `#requires`, `#region` and

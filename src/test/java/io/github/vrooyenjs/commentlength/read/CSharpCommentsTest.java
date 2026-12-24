@@ -124,4 +124,11 @@ class CSharpCommentsTest {
                 .extracting(CommentBlock::text)
                 .containsExactly(ONE);
     }
+
+    @Test
+    void aCommentOfThreeStarsIsNotADoc() {
+        assertThat(Syntax.CSHARP.read(Path.of("A.cs"), "/***/\nclass A {}\n"))
+                .extracting(CommentBlock::kind)
+                .containsExactly(CommentKind.OTHER);
+    }
 }

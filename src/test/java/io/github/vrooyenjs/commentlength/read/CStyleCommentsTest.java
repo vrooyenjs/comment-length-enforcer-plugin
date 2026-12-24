@@ -5,6 +5,8 @@ import static org.assertj.core.groups.Tuple.tuple;
 
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Covers how comments are read in Groovy, Jenkinsfiles, CSS and SCSS, outside their strings. */
 class CStyleCommentsTest {
@@ -99,5 +101,31 @@ class CStyleCommentsTest {
                 .containsEntry("Jenkinsfile", Syntax.JAVA_TEXT)
                 .containsEntry("jenkinsfile", Syntax.JAVA_TEXT)
                 .containsEntry("gradle", Syntax.JAVA_TEXT);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "def a = ~/\\/*x/ // One.",
+                "if (a ==~ /https?:\\/\\/.*/) {} // One.",
+                "a.replaceAll(/[\"']/, '') // One.",
+                "def f() { return /it's/ } // One.",
+                "def a = /C:\\\\/*/ // One.",
+                "def a = b / c / '/*'.size() // One.",
+                "def a = b(/* One. */ c)",
+                "def a = / 2\n/* One. */",
+                "a { font: 12px/1.5 'b'; margin: -$a/2; } // One."
+            })
+    void aSlashyStringHoldsNoComment(String text) {
+        assertThat(Syntax.JAVA_TEXT.read(FILE, text))
+                .extracting(CommentBlock::text)
+                .containsExactly(ONE);
+    }
+
+    @Test
+    void cssHasNoSlashyStrings() {
+        assertThat(Syntax.SLASH_STAR.read(Path.of("a.css"), "a { b: /x/* One. */ }"))
+                .extracting(CommentBlock::text)
+                .containsExactly(ONE);
     }
 }

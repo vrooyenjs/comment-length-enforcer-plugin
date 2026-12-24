@@ -233,6 +233,29 @@ final class Scan {
     }
 
     /**
+     * Records a block comment. One that opens with exactly two stars, as in {@code /** *}{@code /},
+     * is a doc comment.
+     *
+     * @param start where its slash-star is
+     * @return where it ends
+     */
+    int docComment(int start) {
+        int close = source.indexOf("*/", start + 2);
+        int bodyStart = start + 3;
+        int bodyEnd = close < 0 ? source.length() : close;
+        boolean doc =
+                source.startsWith("/**", start)
+                        && bodyStart < bodyEnd
+                        && source.charAt(bodyStart) != '*';
+        if (!doc) {
+            return blockComment(start);
+        }
+        int end = close < 0 ? source.length() : close + 2;
+        comment(start, end, false, true, blockWords(source.substring(bodyStart, bodyEnd)));
+        return end;
+    }
+
+    /**
      * Where the line that holds a place ends.
      *
      * @param from the place
