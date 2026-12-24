@@ -124,4 +124,14 @@ class SyntaxTest {
         assertThat(Syntax.typeOf(Path.of("lombok.config"))).isEqualTo("config");
         assertThat(Syntax.typeOf(Path.of("Makefile"))).isEqualTo("Makefile");
     }
+
+    @Test
+    void commonProjectFilesHaveASyntax() {
+        assertThat(Syntax.DEFAULTS)
+                .containsEntry("gitattributes", Syntax.HASH)
+                .containsEntry("editorconfig", Syntax.HASH)
+                .containsEntry("LICENSE", Syntax.NONE)
+                .containsEntry("mvnw", Syntax.NONE)
+                .containsEntry("cmd", Syntax.NONE);
+    }
 }

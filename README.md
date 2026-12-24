@@ -55,7 +55,8 @@ If you set only a hard limit, the soft limit goes down to it when needed.
 | `root` | `${project.basedir}` | The folder to check. |
 
 The limits count only a doc comment's text before its first tag, such
-as `@param`. A file type with no syntax is a hard break. The syntaxes
+as `@param`. A file type with no syntax is a hard break, unless the file
+is binary or empty. The syntaxes
 are `JAVA`, `MARKUP`, `SLASH_STAR`, `HASH`, `POWERSHELL`, `SHELL`,
 `TYPESCRIPT`, `PYTHON`, `CSHARP`, `YAML`, `JAVA_TEXT`, `JSONC`, `HCL`,
 `BICEP`, `CLOUDFORMATION` and `NONE`. See [Languages](#languages).
@@ -168,6 +169,12 @@ and `memberDoc` limits apply to them, as they do in Java.
   strings, `'''...'''` and `"""..."""` strings such as the script of a
   `sh` step, Groovy's `$/.../$` strings and an unquoted `url(...)`, so
   the `/*` in `'target/*.jar'` is not a comment.
+
+- **Other project files.** `HASH` reads the lines that start with `#` in
+  `.gitignore`, `.gitattributes`, `.gitmodules`, `.dockerignore`,
+  `.editorconfig`, `.properties`, `.config` and `.pl` files. `NONE` skips
+  `.txt`, `.md`, `.cmd` and `.bat` files, and files named `LICENSE`,
+  `NOTICE`, `mvnw` or `gradlew`.
 
 A line comment after code on the same line is a comment of its own. It
 does not join a run of line comments.

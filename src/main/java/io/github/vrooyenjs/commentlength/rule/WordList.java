@@ -32,7 +32,9 @@ public record WordList(String why, Pattern words, Severity severity) {
                                     + "|[Uu]ntil (?:Phase|Milestone|then)|no longer"
                                     + "|(?<!\\b(?:is|are|be|been) (?:(?:also|not|only) )?)used to|was removed"
                                     + "|were removed|went from|was \\d"
-                                    + "|changed (?:in|from|after)|the old\\b|[Ii]n place of)"),
+                                    + "|changed (?:in|from|after)"
+                                    + "|the old (?:code|version|behaviou?r|implementation|logic|design"
+                                    + "|approach|way|method|class|API)\\b)"),
                     Severity.FAIL);
 
     /**

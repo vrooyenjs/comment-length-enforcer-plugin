@@ -40,7 +40,7 @@ public enum Syntax {
     BICEP,
     /** An AWS CloudFormation template: read as JSON if it starts with a brace, else as YAML. */
     CLOUDFORMATION,
-    /** No comments to read, as in plain text. */
+    /** No comments to read, as in plain text or a generated script such as {@code mvnw}. */
     NONE;
 
     /** The syntax of each file type that a project has unless it says otherwise. */
@@ -53,6 +53,10 @@ public enum Syntax {
                     Map.entry("properties", HASH),
                     Map.entry("config", HASH),
                     Map.entry("gitignore", HASH),
+                    Map.entry("gitattributes", HASH),
+                    Map.entry("gitmodules", HASH),
+                    Map.entry("dockerignore", HASH),
+                    Map.entry("editorconfig", HASH),
                     Map.entry("pl", HASH),
                     Map.entry("ps1", POWERSHELL),
                     Map.entry("psm1", POWERSHELL),
@@ -93,7 +97,13 @@ public enum Syntax {
                     Map.entry("bicepparam", BICEP),
                     Map.entry("template", CLOUDFORMATION),
                     Map.entry("txt", NONE),
-                    Map.entry("md", NONE));
+                    Map.entry("md", NONE),
+                    Map.entry("LICENSE", NONE),
+                    Map.entry("NOTICE", NONE),
+                    Map.entry("mvnw", NONE),
+                    Map.entry("gradlew", NONE),
+                    Map.entry("cmd", NONE),
+                    Map.entry("bat", NONE));
 
     /**
      * The comment blocks of a file in this syntax. A byte order mark at the start is dropped, and
