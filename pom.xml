@@ -291,6 +291,7 @@
               <format>
                 <includes>
                   <include>README.md</include>
+                  <include>SECURITY.md</include>
                   <include>.github/**/*.yml</include>
                   <include>src/it/*/verify.groovy</include>
                 </includes>

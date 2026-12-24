@@ -39,7 +39,8 @@ public final class GitIgnore {
     private record Rule(Pattern pattern, boolean negated, boolean foldersOnly) {}
 
     /**
-     * The rules of the {@code .gitignore} file in a folder; none if it has no such file.
+     * The rules of the {@code .gitignore} file in a folder; none if it has no such file, or if the
+     * file is a link.
      *
      * @param root the folder
      * @return the rules
@@ -47,7 +48,8 @@ public final class GitIgnore {
      */
     public static GitIgnore of(Path root) throws IOException {
         Path file = root.resolve(".gitignore");
-        return parse(Files.exists(file) ? Files.readAllLines(file) : List.of());
+        boolean read = Files.exists(file) && !Files.isSymbolicLink(file);
+        return parse(read ? Files.readAllLines(file) : List.of());
     }
 
     /**
@@ -109,7 +111,8 @@ public final class GitIgnore {
     }
 
     /**
-     * The files under a root that git does not ignore. An ignored folder is not entered.
+     * The files under a root that git does not ignore. An ignored folder is not entered, and a link
+     * is not followed, so that no file outside the root is read. The root itself may be a link.
      *
      * @param root the root, which holds the {@code .gitignore} file
      * @return the files, sorted
@@ -117,22 +120,26 @@ public final class GitIgnore {
      */
     public List<Path> files(Path root) throws IOException {
         List<Path> files = new ArrayList<>();
+        Path real = root.toRealPath();
         Files.walkFileTree(
-                root,
+                real,
                 new SimpleFileVisitor<>() {
                     @Override
                     public FileVisitResult preVisitDirectory(
-                            Path folder, BasicFileAttributes attributes) {
-                        String path = pathOf(root, folder);
+                            Path folder, BasicFileAttributes attributes) throws IOException {
+                        String path = pathOf(real, folder);
                         boolean skipped =
-                                folder.endsWith(".git") || !path.isEmpty() && ignores(path, true);
+                                folder.endsWith(".git")
+                                        || !path.isEmpty() && ignores(path, true)
+                                        || !folder.toRealPath().startsWith(real);
                         return skipped ? FileVisitResult.SKIP_SUBTREE : FileVisitResult.CONTINUE;
                     }
 
                     @Override
                     public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) {
-                        if (!ignores(pathOf(root, file), false)) {
-                            files.add(file);
+                        String path = pathOf(real, file);
+                        if (!attributes.isSymbolicLink() && !ignores(path, false)) {
+                            files.add(root.resolve(path));
                         }
                         return FileVisitResult.CONTINUE;
                     }

@@ -67,6 +67,7 @@ such as from a source archive, pass `-Dgitleaks.skip`.
 ```
 
 The goal reads each file that the root `.gitignore` does not ignore. It
+does not follow links, so it reads no file outside the project. It
 reads a file as UTF-8, or as ISO-8859-1 if the file is not valid UTF-8.
 Windows and Unix line ends give the same results, and a byte order mark
 is skipped. It logs a soft break as a warning. It lists each hard break as
@@ -214,3 +215,8 @@ does not join a run of line comments.
 `mvn verify` runs the unit tests, and then runs the goal on the sample
 projects in `src/it` with `maven-invoker-plugin`. Each sample has a
 `verify.groovy` that reads its `build.log`.
+
+## Security
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md). Please don't
+open a public issue for one.

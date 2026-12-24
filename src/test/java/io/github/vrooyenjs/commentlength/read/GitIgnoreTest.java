@@ -1,12 +1,15 @@
 package io.github.vrooyenjs.commentlength.read;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -26,6 +29,9 @@ class GitIgnoreTest {
                             "*.iml",
                             "/nbproject/private/",
                             "build/"));
+
+    /** The name of a file that git does not ignore. */
+    private static final String POM = "pom.xml";
 
     @TempDir private Path root;
 
@@ -120,5 +126,59 @@ class GitIgnoreTest {
         assertThat(rules.ignores("a", false)).isFalse();
         assertThat(rules.ignores("b", false)).isTrue();
         assertThat(rules.ignores("c\\", false)).isTrue();
+    }
+
+    /**
+     * Makes a symbolic link, or skips the test where the system does not allow one.
+     *
+     * @param link the link
+     * @param target what it points to
+     */
+    private static void link(Path link, Path target) {
+        try {
+            Files.createSymbolicLink(link, target);
+        } catch (IOException e) {
+            assumeTrue(false, "This system does not allow symbolic links: " + e.getMessage());
+        }
+    }
+
+    @Test
+    void symbolicLinksAreNotFollowed(@TempDir Path outside) throws IOException {
+        Files.writeString(outside.resolve("secret.txt"), "secret");
+        Files.writeString(root.resolve(POM), "");
+        link(root.resolve("A.java"), outside.resolve("secret.txt"));
+        link(root.resolve("folder"), outside);
+
+        assertThat(GitIgnore.of(root).files(root)).containsExactly(root.resolve(POM));
+    }
+
+    @Test
+    void aRootThatIsALinkIsRead(@TempDir Path outside) throws IOException {
+        Files.writeString(outside.resolve(POM), "");
+        Path project = root.resolve("project");
+        link(project, outside);
+
+        assertThat(GitIgnore.of(project).files(project)).containsExactly(project.resolve(POM));
+    }
+
+    @Test
+    @EnabledOnOs(OS.WINDOWS)
+    void aJunctionOutOfTheRootIsNotEntered(@TempDir Path outside) throws Exception {
+        Files.writeString(outside.resolve("secret.txt"), "secret");
+        Files.writeString(root.resolve(POM), "");
+        Process process =
+                new ProcessBuilder(
+                                "cmd",
+                                "/c",
+                                "mklink",
+                                "/J",
+                                root.resolve("folder").toString(),
+                                outside.toString())
+                        .redirectErrorStream(true)
+                        .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                        .start();
+        assertThat(process.waitFor()).isZero();
+
+        assertThat(GitIgnore.of(root).files(root)).containsExactly(root.resolve(POM));
     }
 }
