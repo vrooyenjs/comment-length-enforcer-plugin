@@ -34,8 +34,12 @@ public record Rules(
                     Map.of(),
                     List.of(WordList.SOURCE_NOTES, WordList.HISTORY_WORDS));
 
-    /** The end of a sentence: a full stop, question mark or exclamation mark before a space. */
-    private static final Pattern SENTENCE_END = Pattern.compile("[.!?](?=\\s|$)");
+    /**
+     * The end of a sentence: a full stop, question mark or exclamation mark before a space, with
+     * any closing quotes and brackets between them.
+     */
+    private static final Pattern SENTENCE_END =
+            Pattern.compile("[.!?][)\\]\"'\u2019\u201d]*(?=\\s|$)");
 
     /** A white space run, between words. */
     private static final Pattern SPACE = Pattern.compile("\\s+");
@@ -113,8 +117,8 @@ public record Rules(
     }
 
     /**
-     * A comment's prose: inline tags as one word, with no code blocks, HTML tags, abbreviations or
-     * decimal points to count as sentence ends.
+     * A comment's prose: inline tags as one word, with no code blocks, HTML tags, abbreviations,
+     * decimal points or dots in the middle of a sentence to count as sentence ends.
      *
      * @param text the comment's text
      * @return the prose
@@ -122,8 +126,9 @@ public record Rules(
     static String prose(String text) {
         return text.replaceAll("(?s)<pre>.*?</pre>", " ")
                 .replaceAll("\\{@\\w+[^}]*}", "X")
-                .replaceAll("<[^>]+>", " ")
-                .replaceAll("\\b(?:e\\.g|i\\.e|etc|vs)\\.", "X")
+                .replaceAll("</?[A-Za-z][^<>]*>", " ")
+                .replaceAll("\\b(?:[Ee]\\.g|[Ii]\\.e|etc|vs|cf|approx|Mr|Mrs|Ms|Dr)\\.", "X")
+                .replaceAll("\\.{3}(?=\\s+[a-z])", " ")
                 .replaceAll("(\\d)\\.(\\d)", "$1$2");
     }
 }

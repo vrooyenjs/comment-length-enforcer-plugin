@@ -12,6 +12,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Covers the rules: sentences and words for each kind and file type, and the word lists. */
 class RulesTest {
@@ -21,6 +24,9 @@ class RulesTest {
 
     /** A CSS file. */
     private static final String CSS = "a.css";
+
+    /** Limits that any sentence breaks, so that a finding tells the count. */
+    private static final KindLimits NO_SENTENCES = new KindLimits(new Limit(0, 0), Limit.NONE);
 
     /**
      * A block of a kind in a file.
@@ -135,5 +141,123 @@ class RulesTest {
     void everyKindNeedsLimits() {
         assertThatThrownBy(() -> new Rules(Map.of(), Map.of(), List.of()))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = '|',
+            textBlock =
+                    """
+                    One                                     | 0
+                    One.                                    | 1
+                    One? Two! Three.                        | 3
+                    Really?! Yes!!                          | 2
+                    Wait... then go.                        | 1
+                    Wait... Then go.                        | 2
+                    See https://a.b/c?d=e.f and a.b.C.      | 1
+                    Mr. A and Dr. B met Mrs. C and Ms. D.   | 1
+                    E.g. one, i.e. two, cf. three.          | 1
+                    It takes approx. 1.5 s, or 1.2.3.       | 1
+                    (One.) "Two." 'Three.' Four.            | 4
+                    If a < b. Then c > d.                   | 2
+                    <p>One.</p> <b class="c">Two.</b>       | 2
+                    Reads .gitignore and pom.xml.           | 1
+                    {@code a. b. c} is one.                 | 1
+                    """)
+    void sentencesAreCounted(String text, int sentences) {
+        Rules rules =
+                new Rules(
+                        Map.of(
+                                CommentKind.TYPE_DOC, NO_SENTENCES,
+                                CommentKind.MEMBER_DOC, NO_SENTENCES,
+                                CommentKind.OTHER, NO_SENTENCES),
+                        Map.of(),
+                        List.of());
+
+        assertThat(rules.check(block(CSS, CommentKind.OTHER, text)))
+                .extracting(Finding::why)
+                .isEqualTo(
+                        sentences == 0
+                                ? List.of()
+                                : List.of("has " + sentences + " sentences; the hard limit is 0."));
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "The id is used to find it.",
+                "The id is\nused to find it.",
+                "Ids are used to find it.",
+                "It can be used to find it.",
+                "It has been used to find it.",
+                "It is only used to find it.",
+                "They are also\nused to find it.",
+                "The older one, and the threshold.",
+                "It runs before the build.",
+                "Reads until the end.",
+                "It was a match.",
+                "The phase 7 of the moon.",
+                "It changed.",
+                ""
+            })
+    void plainWordsAreNotInTheWordLists(String text) {
+        assertThat(defaultsOn(block(CSS, CommentKind.OTHER, text))).isEmpty();
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = '|',
+            textBlock =
+                    """
+                    It used to round.           | used to
+                    This used to round.         | used to
+                    It is no longer read.       | no longer
+                    It is no_longer read.       | no longer
+                    Before, it was read.        | Before,
+                    Not so before_this one.     | before this
+                    It was_removed.             | was removed
+                    They were removed.          | were removed
+                    The limit was 4.            | was 4
+                    It went from 4 to 6.        | went from
+                    It changed in May.          | changed in
+                    Like the_old one.           | the old
+                    Until then, wait.           | Until then
+                    In place of a map.          | In place of
+                    """)
+    void historyWordsAreFoundEvenOverALineBreak(String text, String words) {
+        assertThat(defaultsOn(block(CSS, CommentKind.OTHER, text.replace('_', '\n'))))
+                .containsExactly("FAIL describes old code: \"" + words + "\".");
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = '|',
+            textBlock =
+                    """
+                    Added in Phase_7.           | Phase 7
+                    See Milestone 2.            | Milestone 2
+                    Since Milestone X.          | Since Milestone
+                    Asked for_by the team.      | Asked for by
+                    As decided_on Monday.       | decided on
+                    """)
+    void sourceNotesAreFoundEvenOverALineBreak(String text, String words) {
+        assertThat(defaultsOn(block(CSS, CommentKind.OTHER, text.replace('_', '\n'))))
+                .containsExactly("FAIL names where a rule came from: \"" + words + "\".");
+    }
+
+    @Test
+    void aWordListLooksPastTheFirstTagOfADoc() {
+        assertThat(defaultsOn(block(JAVA, CommentKind.MEMBER_DOC, "One.\n@param a no longer b")))
+                .containsExactly("FAIL describes old code: \"no longer\".");
+    }
+
+    @Test
+    void sentencesAndWordsHaveLimitsOfTheirOwn() {
+        String text = "One. ".repeat(7) + words(90);
+
+        assertThat(defaultsOn(block(JAVA, CommentKind.MEMBER_DOC, text)))
+                .containsExactly(
+                        "FAIL has 7 sentences; the hard limit is 6.",
+                        "FAIL has 97 words; the hard limit is 90.");
     }
 }

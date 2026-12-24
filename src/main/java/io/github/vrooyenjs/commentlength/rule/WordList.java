@@ -18,7 +18,7 @@ public record WordList(String why, Pattern words, Severity severity) {
     public static final WordList SOURCE_NOTES =
             new WordList(
                     "names where a rule came from",
-                    Pattern.compile(
+                    acrossLines(
                             "\\b(?:Phase \\d|Milestone \\d|[Ss]ince (?:Phase|Milestone)"
                                     + "|[Aa]sked for by|[Dd]ecided (?:in|with|on))"),
                     Severity.FAIL);
@@ -27,13 +27,23 @@ public record WordList(String why, Pattern words, Severity severity) {
     public static final WordList HISTORY_WORDS =
             new WordList(
                     "describes old code",
-                    Pattern.compile(
+                    acrossLines(
                             "\\b(?:[Bb]efore,|[Bb]efore (?:Phase|Milestone|this|that)"
                                     + "|[Uu]ntil (?:Phase|Milestone|then)|no longer"
-                                    + "|(?<!(?:is|are|be|been) )used to|was removed"
+                                    + "|(?<!\\b(?:is|are|be|been) (?:(?:also|not|only) )?)used to|was removed"
                                     + "|were removed|went from|was \\d"
                                     + "|changed (?:in|from|after)|the old\\b|[Ii]n place of)"),
                     Severity.FAIL);
+
+    /**
+     * A pattern whose spaces also match a line break, since a comment may break its lines anywhere.
+     *
+     * @param regex the regular expression, with plain spaces
+     * @return the pattern
+     */
+    private static Pattern acrossLines(String regex) {
+        return Pattern.compile(regex.replace(" ", "\\s{1,9}"));
+    }
 
     /**
      * Finds the words in a block's prose.
@@ -45,7 +55,11 @@ public record WordList(String why, Pattern words, Severity severity) {
     public Optional<Finding> judge(CommentBlock block, String prose) {
         Matcher matcher = words.matcher(prose);
         return matcher.find()
-                ? Optional.of(new Finding(block, severity, why + ": \"" + matcher.group() + "\"."))
+                ? Optional.of(
+                        new Finding(
+                                block,
+                                severity,
+                                why + ": \"" + matcher.group().replaceAll("\\s+", " ") + "\"."))
                 : Optional.empty();
     }
 }
