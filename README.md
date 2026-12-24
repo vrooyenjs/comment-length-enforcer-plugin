@@ -42,6 +42,10 @@ dependency with a CVSS score of 7 or more fails the build.
 The check needs the network. To build without it, such as offline with
 `-o`, pass `-Ddependency-check.skip`.
 
+CI also scans every commit for secrets with
+[gitleaks](https://github.com/gitleaks/gitleaks). To run the same scan
+before a push, install gitleaks and run `gitleaks git`.
+
 ## Use
 
 ```xml
