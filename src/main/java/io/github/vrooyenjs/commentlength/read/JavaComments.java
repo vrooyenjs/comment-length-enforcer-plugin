@@ -3,12 +3,15 @@ package io.github.vrooyenjs.commentlength.read;
 import com.github.javaparser.JavaParser;
 import com.github.javaparser.ParseResult;
 import com.github.javaparser.ParserConfiguration;
+import com.github.javaparser.Position;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.PackageDeclaration;
+import com.github.javaparser.ast.body.BodyDeclaration;
 import com.github.javaparser.ast.body.TypeDeclaration;
 import com.github.javaparser.ast.comments.Comment;
 import com.github.javaparser.ast.comments.LineComment;
+import com.github.javaparser.ast.modules.ModuleDeclaration;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -23,8 +26,8 @@ final class JavaComments {
     }
 
     /**
-     * The comment blocks of a Java file. Line comments on lines that follow each other are one
-     * block.
+     * The comment blocks of a Java file. Line comments that fill lines that follow each other are
+     * one block. A line comment after code on its line stands alone.
      *
      * @param file the file
      * @param text its text
@@ -43,23 +46,37 @@ final class JavaComments {
                         .orElseThrow(() ->
                                 new IllegalStateException(
                                         file + " is not valid Java: " + result.getProblems()));
+        String[] lines = text.split("\n", -1);
         List<Comment> comments = new ArrayList<>(unit.getAllComments());
-        comments.sort(Comparator.comparingInt(JavaComments::lineOf));
+        comments.sort(
+                Comparator.comparingInt(JavaComments::lineOf)
+                        .thenComparingInt(comment -> beginOf(comment).column));
         List<CommentBlock> blocks = new ArrayList<>();
-        int lastLine = -1;
+        int lastRunLine = -1;
         for (Comment comment : comments) {
             int line = lineOf(comment);
             String words = wordsOf(comment);
-            if (comment instanceof LineComment && line == lastLine + 1) {
+            boolean fillsLine = comment instanceof LineComment && startsLine(lines, comment);
+            if (fillsLine && line == lastRunLine + 1) {
                 CommentBlock run = blocks.removeLast();
                 blocks.add(
                         new CommentBlock(file, run.line(), run.kind(), run.text() + "\n" + words));
             } else {
                 blocks.add(new CommentBlock(file, line, kindOf(comment), words));
             }
-            lastLine = comment instanceof LineComment ? line : -1;
+            lastRunLine = fillsLine ? line : -1;
         }
         return blocks;
+    }
+
+    /**
+     * Where a comment starts.
+     *
+     * @param comment the comment
+     * @return its first character
+     */
+    private static Position beginOf(Comment comment) {
+        return comment.getBegin().orElseThrow();
     }
 
     /**
@@ -69,25 +86,41 @@ final class JavaComments {
      * @return the line, from 1
      */
     private static int lineOf(Comment comment) {
-        return comment.getBegin().orElseThrow().line;
+        return beginOf(comment).line;
     }
 
     /**
-     * What kind of comment this is.
+     * Whether only space comes before a comment on its line.
+     *
+     * @param lines the lines of the file
+     * @param comment the comment
+     * @return true if no code is before it on its line
+     */
+    private static boolean startsLine(String[] lines, Comment comment) {
+        Position begin = beginOf(comment);
+        String line = lines[begin.line - 1];
+        return line.substring(0, Math.min(begin.column - 1, line.length())).isBlank();
+    }
+
+    /**
+     * What kind of comment this is. A doc counts only on a type, a package, a module or a member.
+     * One that starts with more than two stars, such as a banner, is another comment.
      *
      * @param comment the comment
      * @return a doc comment on a type or a package, on a member, or any other comment
      */
     private static CommentKind kindOf(Comment comment) {
-        if (!comment.isJavadocComment()) {
+        if (!comment.isJavadocComment() || comment.getContent().startsWith("*")) {
             return CommentKind.OTHER;
         }
         Node node = comment.getCommentedNode().orElse(null);
-        return node instanceof TypeDeclaration<?>
-                        || node instanceof PackageDeclaration
-                        || node instanceof CompilationUnit
-                ? CommentKind.TYPE_DOC
-                : CommentKind.MEMBER_DOC;
+        if (node instanceof TypeDeclaration<?>
+                || node instanceof PackageDeclaration
+                || node instanceof CompilationUnit unit && unit.getPackageDeclaration().isPresent()
+                || node instanceof ModuleDeclaration) {
+            return CommentKind.TYPE_DOC;
+        }
+        return node instanceof BodyDeclaration<?> ? CommentKind.MEMBER_DOC : CommentKind.OTHER;
     }
 
     /**
