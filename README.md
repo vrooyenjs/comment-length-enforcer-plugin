@@ -17,7 +17,7 @@ your POM:
 <plugin>
   <groupId>io.github.vrooyenjs</groupId>
   <artifactId>comment-length-enforcer-maven-plugin</artifactId>
-  <version>1.0.0</version>
+  <version>1.0.1</version>
   <executions>
     <execution>
       <goals>
