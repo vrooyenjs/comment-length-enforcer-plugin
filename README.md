@@ -214,3 +214,8 @@ does not join a run of line comments.
 `mvn verify` runs the unit tests, and then runs the goal on the sample
 projects in `src/it` with `maven-invoker-plugin`. Each sample has a
 `verify.groovy` that reads its `build.log`.
+
+## Security
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md). Please don't
+open a public issue for one.
