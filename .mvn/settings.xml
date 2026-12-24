@@ -66,4 +66,12 @@
     <activeProfile>public-only</activeProfile>
   </activeProfiles>
 
+  <!-- The Maven Central user token that a release uploads with. Only -Prelease uses it. -->
+  <servers>
+    <server>
+      <id>central-portal</id>
+      <username>${env.CENTRAL_TOKEN_USERNAME}</username>
+      <password>${env.CENTRAL_TOKEN_PASSWORD}</password>
+    </server>
+  </servers>
 </settings>
