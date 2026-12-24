@@ -126,8 +126,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # Java 21 is the oldest that the plugin supports. The tests run on it too; the other gates
-  # give the same result on any Java.
+  # The oldest Java and the oldest Maven that the plugin supports. The build itself runs on the
+  # wrapper's Maven, and the sample projects run on the old one.
   java-21:
     needs: quick
     runs-on: ubuntu-latest
@@ -152,11 +152,24 @@ jobs:
             maven-${{ github.job }}-
             maven-
 
+      # Old Maven scripts read M2_HOME, so it has to point at the same folder.
+      - name: Get the oldest Maven
+        env:
+          MAVEN_SHA256: bf3f04aadee3a67158aebdfb0b4cb022063329d459d10fd6b4b02223e10aa8ed
+        run: |
+          version=$(sed -n 's:.*<maven-plugin-api.version>\(.*\)</.*:\1:p' pom.xml)
+          url="https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/$version/apache-maven-$version-bin.tar.gz"
+          curl --fail --silent --show-error --retry 3 --output "$RUNNER_TEMP/maven.tar.gz" "$url"
+          echo "$MAVEN_SHA256  $RUNNER_TEMP/maven.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/maven.tar.gz" -C "$RUNNER_TEMP"
+          echo "M2_HOME=$RUNNER_TEMP/apache-maven-$version" >> "$GITHUB_ENV"
+
       - name: Unit and integration tests
         run: >-
           ./mvnw --batch-mode --no-transfer-progress verify
           -Dspotless.check.skip -Djacoco.skip -Dcheckstyle.skip -Dpmd.skip -Dspotbugs.skip
           -Dmaven.javadoc.skip -Dmdep.analyze.skip -Ddependency-check.skip -Dgitleaks.skip
+          -Dinvoker.mavenHome="$M2_HOME"
 
   # Builds the jar twice and fails if the two differ in any byte.
   reproducible:
