@@ -7,7 +7,7 @@ runs in `validate`, and fails the build on a comment that breaks a rule.
 
 ## Build and install
 
-The plugin needs Java 21 and Maven 3.9.16, or newer. It is not on Maven
+The plugin needs Java 21 and Maven 3.2.3, or newer. It is not on Maven
 Central yet, so install it into `~/.m2`:
 
 ```
