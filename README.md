@@ -1,56 +1,17 @@
 # comment-length-enforcer-maven-plugin
 
 [![Build](https://github.com/vrooyenjs/comment-length-enforcer-plugin/actions/workflows/build.yml/badge.svg)](https://github.com/vrooyenjs/comment-length-enforcer-plugin/actions/workflows/build.yml)
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.vrooyenjs/comment-length-enforcer-maven-plugin)](https://central.sonatype.com/artifact/io.github.vrooyenjs/comment-length-enforcer-maven-plugin)
 
 A Maven plugin that checks the comments of a project. Its `check` goal
 runs in `validate`, and fails the build on a comment that breaks a rule.
 
-## Build and install
-
-The plugin needs Java 21 and Maven 3.2.3, or newer. It is not on Maven
-Central yet, so install it into `~/.m2`:
-
-```
-./mvnw install
-```
-
-The build also needs Java 21 or newer. The Maven Wrapper (`mvnw`, or `mvnw.cmd` on
-Windows) downloads the Maven version that the build uses, so you don't
-need to install Maven.
-
-The build is reproducible: the same source builds a byte-identical jar.
-To check it, build twice and compare:
-
-```
-./mvnw clean install
-./mvnw clean verify artifact:compare
-```
-
-The build runs the OWASP dependency check, which reads known
-vulnerabilities from the NVD and from Sonatype OSS Index. It needs two
-free keys in environment variables:
-
-- `NVD_API_KEY`: an NVD API key, from
-  https://nvd.nist.gov/developers/request-an-api-key.
-- `OSS_INDEX_TOKEN`: a Sonatype Guide personal access token. Sign up at
-  https://guide.sonatype.com/register, then create one under Settings,
-  Personal Access Tokens.
-
-Without either one, the build stops at its start and says so. The first run downloads the NVD data into
-`~/.m2`, which takes some minutes; later runs fetch only the changes. A
-dependency with a CVSS score of 7 or more fails the build.
-
-The check needs the network. To build without it, such as offline with
-`-o`, pass `-Ddependency-check.skip`.
-
-The build also scans every commit, and changes to tracked files that are
-not committed yet, for secrets with
-[gitleaks](https://github.com/gitleaks/gitleaks). A secret fails the
-build. The first run downloads gitleaks into `~/.m2` and checks its
-SHA-256. The scan needs `git` and a full clone. To build without it,
-such as from a source archive, pass `-Dgitleaks.skip`.
-
 ## Use
+
+The plugin is on
+[Maven Central](https://central.sonatype.com/artifact/io.github.vrooyenjs/comment-length-enforcer-maven-plugin).
+It needs Java 21 and Maven 3.2.3, or newer. Add it to the `plugins` of
+your POM:
 
 ```xml
 <plugin>
@@ -210,6 +171,51 @@ and `memberDoc` limits apply to them, as they do in Java.
 
 A line comment after code on the same line is a comment of its own. It
 does not join a run of line comments.
+
+## Build from source
+
+To install the current source into `~/.m2`:
+
+```
+./mvnw install
+```
+
+The build needs Java 21 or newer. The Maven Wrapper (`mvnw`, or
+`mvnw.cmd` on Windows) downloads the Maven version that the build uses,
+so you don't need to install Maven.
+
+The build is reproducible: the same source builds a byte-identical jar.
+To check it, build twice and compare:
+
+```
+./mvnw clean install
+./mvnw clean verify artifact:compare
+```
+
+The build runs the OWASP dependency check, which reads known
+vulnerabilities from the NVD and from Sonatype OSS Index. It needs two
+free keys in environment variables:
+
+- `NVD_API_KEY`: an NVD API key, from
+  https://nvd.nist.gov/developers/request-an-api-key.
+- `OSS_INDEX_TOKEN`: a Sonatype Guide personal access token. Sign up at
+  https://guide.sonatype.com/register, then create one under Settings,
+  Personal Access Tokens.
+
+Without either one, the build stops at its start and says so. The first
+run downloads the NVD data into `~/.m2`, which takes some minutes; later
+runs fetch only the changes. A dependency with a CVSS score of 7 or more
+fails the build.
+
+The check needs the network. To build without it, such as offline with
+`-o`, pass `-Ddependency-check.skip`.
+
+The build also scans every commit, and changes to tracked files that are
+not committed yet, for secrets with
+[gitleaks](https://github.com/gitleaks/gitleaks). A secret fails the
+build. The first run downloads gitleaks into `~/.m2` and checks its
+SHA-256. The scan needs `git` and a full clone. To build without it,
+such as from a source archive, pass `-Dgitleaks.skip`.
 
 ## Tests
 
