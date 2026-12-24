@@ -12,8 +12,8 @@ import java.util.regex.Pattern;
 
 /**
  * The rules of the root {@code .gitignore} file, so that the checks read the same files as git. It
- * reads comments, {@code !}, a trailing or leading {@code /}, {@code *}, {@code ?} and {@code **};
- * the {@code .git} folder is always skipped.
+ * reads comments, {@code !}, a trailing or leading {@code /}, {@code *}, {@code ?}, {@code **},
+ * classes such as {@code [a-c]} and backslash escapes; the {@code .git} folder is always skipped.
  */
 public final class GitIgnore {
 
@@ -59,7 +59,7 @@ public final class GitIgnore {
     public static GitIgnore parse(List<String> lines) {
         List<Rule> rules = new ArrayList<>();
         for (String raw : lines) {
-            String line = raw.stripTrailing();
+            String line = withoutEndSpace(raw);
             if (line.isEmpty() || line.startsWith("#")) {
                 continue;
             }
@@ -69,10 +69,26 @@ public final class GitIgnore {
             glob = foldersOnly ? glob.substring(0, glob.length() - 1) : glob;
             boolean anchored = glob.contains("/");
             glob = glob.startsWith("/") ? glob.substring(1) : glob;
-            String regex = (anchored ? "" : "(?:.*/)?") + regexOf(glob);
+            String regex = (anchored ? "" : "(?:.*/)?") + Glob.regexOf(glob);
             rules.add(new Rule(Pattern.compile(regex), negated, foldersOnly));
         }
         return new GitIgnore(rules);
+    }
+
+    /**
+     * A line without the space at its end. A space after a backslash stays.
+     *
+     * @param raw the line
+     * @return the rule on it
+     */
+    private static String withoutEndSpace(String raw) {
+        String line = raw.stripTrailing();
+        int slashes = line.length();
+        while (slashes > 0 && line.charAt(slashes - 1) == Scan.BACKSLASH) {
+            slashes--;
+        }
+        boolean escaped = (line.length() - slashes) % 2 != 0 && line.length() < raw.length();
+        return escaped ? raw.substring(0, line.length() + 1) : line;
     }
 
     /**
@@ -134,36 +150,5 @@ public final class GitIgnore {
      */
     private static String pathOf(Path root, Path path) {
         return root.relativize(path).toString().replace('\\', '/');
-    }
-
-    /**
-     * A glob as a regular expression: {@code **} for any folders, {@code *} and {@code ?} within
-     * one name.
-     *
-     * @param glob the glob
-     * @return the regular expression
-     */
-    private static String regexOf(String glob) {
-        StringBuilder regex = new StringBuilder();
-        int at = 0;
-        while (at < glob.length()) {
-            char c = glob.charAt(at);
-            if (glob.startsWith("**/", at)) {
-                regex.append("(?:.*/)?");
-                at += 3;
-            } else if (glob.startsWith("**", at)) {
-                regex.append(".*");
-                at += 2;
-            } else {
-                regex.append(
-                        switch (c) {
-                            case '*' -> "[^/]*";
-                            case '?' -> "[^/]";
-                            default -> Pattern.quote(String.valueOf(c));
-                        });
-                at++;
-            }
-        }
-        return regex.toString();
     }
 }

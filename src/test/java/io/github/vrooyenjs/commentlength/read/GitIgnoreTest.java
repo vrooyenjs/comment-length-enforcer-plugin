@@ -8,6 +8,8 @@ import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /** Covers the rules of a {@code .gitignore} file, with lines like those of the root one. */
 class GitIgnoreTest {
@@ -70,5 +72,53 @@ class GitIgnoreTest {
     @Test
     void aFolderWithNoFileHasNoRules() throws IOException {
         assertThat(GitIgnore.of(root).ignores("target", true)).isFalse();
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = '|',
+            quoteCharacter = '"',
+            textBlock =
+                    """
+                    *.py[cod]   | a/b.pyc  | true
+                    *.py[cod]   | b.py     | false
+                    *.py[cod]   | b.pyx    | false
+                    [Bb]in      | Bin      | true
+                    v[0-9]      | v7       | true
+                    v[0-9]      | vx       | false
+                    v[!0-9]     | vx       | true
+                    v[^0-9]     | v7       | false
+                    a[!b]c      | a/c      | false
+                    a[+-0]c     | a/c      | false
+                    a[]]        | a]       | true
+                    a[b-]       | a-       | true
+                    a[\\]b]     | a]       | true
+                    a[&&b]      | a&       | true
+                    a[z-a]      | am       | false
+                    a[!z-a]     | am       | true
+                    a[b         | a[b      | false
+                    a[b         | ab       | false
+                    \\#x        | #x       | true
+                    \\!x        | !x       | true
+                    a\\*        | a*       | true
+                    a\\*        | ab       | false
+                    a\\[b]      | a[b]     | true
+                    a\\         | a\\      | false
+                    a.b         | axb      | false
+                    a/**/b      | a/c/d/b  | true
+                    a/**        | a/c/d    | true
+                    a?c         | a/c      | false
+                    """)
+    void aGlobMatchesTheFilesThatGitMatches(String rule, String path, boolean ignored) {
+        assertThat(GitIgnore.parse(List.of(rule)).ignores(path, false)).isEqualTo(ignored);
+    }
+
+    @Test
+    void anEscapedSpaceAtTheEndOfARuleStays() {
+        GitIgnore rules = GitIgnore.parse(List.of("a\\  ", "b  ", "c\\\\ "));
+        assertThat(rules.ignores("a ", false)).isTrue();
+        assertThat(rules.ignores("a", false)).isFalse();
+        assertThat(rules.ignores("b", false)).isTrue();
+        assertThat(rules.ignores("c\\", false)).isTrue();
     }
 }

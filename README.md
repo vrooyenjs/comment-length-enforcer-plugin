@@ -133,6 +133,11 @@ and `memberDoc` limits apply to them, as they do in Java.
 | `PYTHON` | `py`, `pyi`, `pyw` | The docstring of a module or a class | The docstring of a function or method |
 | `CSHARP` | `cs`, `csx` | `///` or `/** */` before a class, struct, interface, enum, record, delegate or namespace | `///` or `/** */` before anything else, such as a method, property or field |
 
+- **Java.** A `/** */` counts as a doc only on a package, module, type or
+  member. Anywhere else, such as inside a method, it is another comment,
+  and so is a `/***` banner.
+- **XML and HTML.** `MARKUP` reads `<!-- -->` comments. Quoted attribute
+  values and CDATA sections hold no comments.
 - **TypeScript and Angular.** Decorators such as `@Component(...)` and
   `@Input()` between a doc and its declaration are skipped. HTML
   comments in a component's inline `template` and CSS comments in its

@@ -5,14 +5,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /** How a file type writes its comments, and how to read them. */
 public enum Syntax {
     /** Java, read with JavaParser. */
     JAVA,
-    /** {@code <!-- -->}, as in XML and HTML. */
+    /** {@code <!-- -->}, as in XML and HTML, but not in attribute values or CDATA. */
     MARKUP,
     /** Block comments between a slash-star and a star-slash, as in CSS, but not in strings. */
     SLASH_STAR,
@@ -95,9 +93,6 @@ public enum Syntax {
                     Map.entry("txt", NONE),
                     Map.entry("md", NONE));
 
-    /** An XML or HTML comment. */
-    private static final Pattern MARKUP_COMMENT = Pattern.compile("(?s)<!--(.*?)-->");
-
     /**
      * The comment blocks of a file in this syntax. A byte order mark at the start is dropped, and
      * each line ends with a line feed before the reader sees the text, so line ends never change
@@ -112,7 +107,7 @@ public enum Syntax {
         String text = raw.replaceFirst("^\uFEFF", "").replace("\r\n", "\n").replace('\r', '\n');
         return switch (this) {
             case JAVA -> JavaComments.read(file, text);
-            case MARKUP -> enclosed(file, text, MARKUP_COMMENT);
+            case MARKUP -> MarkupComments.read(file, text);
             case SLASH_STAR -> CStyleComments.read(file, text, false);
             case HASH -> runs(file, text, "#");
             case POWERSHELL -> PowerShellComments.read(file, text);
@@ -150,31 +145,6 @@ public enum Syntax {
     public static String typeOf(Path file) {
         String name = Objects.toString(file.getFileName(), "");
         return name.substring(name.lastIndexOf('.') + 1);
-    }
-
-    /**
-     * The comments that open and close with a marker.
-     *
-     * @param file the file
-     * @param text its text
-     * @param comment the comment, with its words as group 1
-     * @return the blocks
-     */
-    private static List<CommentBlock> enclosed(Path file, String text, Pattern comment) {
-        List<CommentBlock> blocks = new ArrayList<>();
-        Matcher matcher = comment.matcher(text);
-        while (matcher.find()) {
-            int line =
-                    1
-                            + (int)
-                                    text.substring(0, matcher.start())
-                                            .chars()
-                                            .filter(c -> c == '\n')
-                                            .count();
-            String words = matcher.group(1).replaceAll("(?m)^\\s*\\*? ?", "").strip();
-            blocks.add(new CommentBlock(file, line, CommentKind.OTHER, words));
-        }
-        return blocks;
     }
 
     /**
