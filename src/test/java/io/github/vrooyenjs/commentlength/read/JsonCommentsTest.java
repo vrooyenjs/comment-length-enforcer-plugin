@@ -5,12 +5,17 @@ import static org.assertj.core.groups.Tuple.tuple;
 
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Covers how the comments of JSON files, such as Azure ARM templates, are read. */
 class JsonCommentsTest {
 
     /** The file the blocks are read from. */
     private static final Path FILE = Path.of("azuredeploy.json");
+
+    /** The words of the one comment that most tests expect. */
+    private static final String ONE = "One.";
 
     @Test
     void armTemplateCommentsAreRead() {
@@ -54,7 +59,7 @@ class JsonCommentsTest {
 
         assertThat(Syntax.JSONC.read(FILE, text))
                 .extracting(CommentBlock::line, CommentBlock::text)
-                .containsExactly(tuple(4, "One."));
+                .containsExactly(tuple(4, ONE));
     }
 
     @Test
@@ -66,7 +71,7 @@ class JsonCommentsTest {
     void anUnclosedBlockCommentRunsToTheEnd() {
         assertThat(Syntax.JSONC.read(FILE, "{}\n/* One."))
                 .extracting(CommentBlock::line, CommentBlock::text)
-                .containsExactly(tuple(2, "One."));
+                .containsExactly(tuple(2, ONE));
     }
 
     @Test
@@ -74,5 +79,21 @@ class JsonCommentsTest {
         assertThat(Syntax.DEFAULTS)
                 .containsEntry("json", Syntax.JSONC)
                 .containsEntry("jsonc", Syntax.JSONC);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "{\"a\": \"b \\\" // c\"} // One.",
+                "{\"a\": \"b\\\\\"} // One.",
+                "{\"https://a\": \"/* b\"} /* One. */",
+                "{\"a\": \"it's\"} // One.",
+                "{\"a\": \"\"} // One.",
+                "// One.\n{}"
+            })
+    void theCommentAfterAStringIsRead(String text) {
+        assertThat(Syntax.JSONC.read(FILE, text))
+                .extracting(CommentBlock::text)
+                .containsExactly(ONE);
     }
 }

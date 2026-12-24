@@ -5,6 +5,8 @@ import static org.assertj.core.groups.Tuple.tuple;
 
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Covers how the comments of Azure Bicep files are read. */
 class BicepCommentsTest {
@@ -84,5 +86,22 @@ class BicepCommentsTest {
         assertThat(Syntax.DEFAULTS)
                 .containsEntry("bicep", Syntax.BICEP)
                 .containsEntry("bicepparam", Syntax.BICEP);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "var a = '${b('c // d', { e: '}' })} // f' // One.",
+                "var a = '\\${b} // c' // One.",
+                "var a = 'it\\'s // c' // One.",
+                "var a = '' // One.",
+                "var a = '''\n// no 'b' ${\n''' // One.",
+                "var a = b / c // One.",
+                "/* One. */ var a = 1"
+            })
+    void theCommentAfterAStringOrATemplateIsRead(String text) {
+        assertThat(Syntax.BICEP.read(FILE, text))
+                .extracting(CommentBlock::text)
+                .containsExactly(ONE);
     }
 }

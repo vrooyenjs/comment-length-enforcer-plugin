@@ -1,7 +1,9 @@
 package io.github.vrooyenjs.commentlength.read;
 
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -33,7 +35,7 @@ final class ShellComments {
             Pattern.compile("(?im)^(Globals|Arguments|Outputs|Returns):[ \\t]*");
 
     /** The characters after which a {@code #} starts a comment. */
-    private static final String COMMENT_AFTER = ";|&()<>{}";
+    private static final String COMMENT_AFTER = ";|&()<>";
 
     /** The scan of the text. */
     private final Scan scan;
@@ -45,6 +47,9 @@ final class ShellComments {
      * The here-docs that start on the current line: each delimiter, and whether tabs may indent it.
      */
     private final List<String[]> hereDocs = new ArrayList<>();
+
+    /** For each {@code $()} that a string has opened: how many parentheses are open in it. */
+    private final Deque<int[]> substitutions = new ArrayDeque<>();
 
     /**
      * Starts a reader of a text.
@@ -121,15 +126,17 @@ final class ShellComments {
         } else if (c == '\\' || c == '$' && next == '#') {
             end = i + 2;
         } else if (c == Scan.SINGLE_QUOTE) {
-            end = quoted(i, '\'', false);
+            end = quoted(i, c, false);
         } else if (c == Scan.DOUBLE_QUOTE) {
-            end = quoted(i, '"', true);
+            end = string(i + 1);
         } else if (c == '$' && next == '\'') {
             end = quoted(i + 1, '\'', true);
         } else if (c == '$' && next == '{') {
             end = braces(i + 1);
         } else if (c == '<' && next == '<') {
             end = hereDoc(i);
+        } else if (c == '(' || c == ')') {
+            end = parenthesis(i, c);
         } else {
             end = i + 1;
         }
@@ -181,7 +188,80 @@ final class ShellComments {
     }
 
     /**
-     * Skips a parameter in braces, such as {@code ${#name}} or {@code ${name#prefix}}.
+     * Skips a part of a double-quoted string, up to its closing quote or the next {@code $()},
+     * which holds code. A backslash escapes the next character.
+     *
+     * @param i where the part starts
+     * @return where the part ends
+     */
+    private int string(int i) {
+        int j = i;
+        while (j < text.length() && text.charAt(j) != Scan.DOUBLE_QUOTE) {
+            if (text.startsWith("${", j)) {
+                j = braces(j + 1);
+            } else if (text.startsWith("$(", j)) {
+                int end = arithmeticEnd(j + 1);
+                if (end < 0) {
+                    scan.blank(i, j);
+                    substitutions.push(new int[] {0});
+                    return j + 2;
+                }
+                j = end;
+            } else {
+                j += text.charAt(j) == Scan.BACKSLASH ? 2 : 1;
+            }
+        }
+        scan.blank(i, j);
+        return Math.min(j + 1, text.length());
+    }
+
+    /**
+     * Reads a parenthesis of code. One that closes a {@code $()} in a string goes back to the
+     * string, and an expression in two of them, such as {@code ((a << 2))}, is skipped.
+     *
+     * @param i where it is
+     * @param c the parenthesis
+     * @return where the next token starts
+     */
+    private int parenthesis(int i, char c) {
+        int end = arithmeticEnd(i);
+        if (end >= 0) {
+            return end;
+        }
+        if (!substitutions.isEmpty()) {
+            int[] open = substitutions.element();
+            if (c == ')' && open[0] == 0) {
+                substitutions.pop();
+                return string(i + 1);
+            }
+            open[0] += c == '(' ? 1 : -1;
+        }
+        return i + 1;
+    }
+
+    /**
+     * Where an arithmetic expression ends. It is in two parentheses, which close together.
+     *
+     * @param i where its first parenthesis may be
+     * @return where it ends, or -1 if none starts there
+     */
+    private int arithmeticEnd(int i) {
+        if (!text.startsWith("((", i)) {
+            return -1;
+        }
+        int depth = 1;
+        int j = i + 2;
+        while (j < text.length() && depth > 0) {
+            char c = text.charAt(j);
+            depth += c == '(' ? 1 : c == ')' ? -1 : 0;
+            j++;
+        }
+        return text.startsWith(")", j) ? j + 1 : -1;
+    }
+
+    /**
+     * Skips a parameter in braces, such as {@code ${#name}} or {@code ${name#prefix}}. It may hold
+     * a string.
      *
      * @param i where its opening brace is
      * @return where it ends
@@ -192,10 +272,10 @@ final class ShellComments {
         do {
             char c = text.charAt(j);
             depth += c == '{' ? 1 : c == '}' ? -1 : 0;
-            j++;
+            j = c == Scan.DOUBLE_QUOTE ? quoted(j, c, true) : j + (c == Scan.BACKSLASH ? 2 : 1);
         } while (depth > 0 && j < text.length());
         scan.blank(i + 1, j - 1);
-        return j;
+        return Math.min(j, text.length());
     }
 
     /**

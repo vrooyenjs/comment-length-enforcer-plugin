@@ -218,7 +218,7 @@ final class PythonComments {
         int bodyEnd = Math.min(j, text.length());
         boolean closed = bodyEnd < text.length() && text.charAt(bodyEnd) != '\n';
         int end = closed ? bodyEnd + (multiline ? 3 : 1) : bodyEnd;
-        CommentKind kind = docKind(start, end);
+        CommentKind kind = fields || prefix.contains("b") ? null : docKind(start, end);
         if (kind != null) {
             docKinds.put(start, kind);
             String body = text.substring(bodyStart, bodyEnd);
@@ -246,12 +246,29 @@ final class PythonComments {
                 j = skipWord(j);
             } else if (c == '}' && depth == 0) {
                 return j + 1;
+            } else if (c == ':' && depth == 0) {
+                return skipFormat(j + 1);
             } else {
                 depth += "([{".indexOf(c) >= 0 ? 1 : ")]}".indexOf(c) >= 0 ? -1 : 0;
                 j++;
             }
         }
         return j;
+    }
+
+    /**
+     * Skips the format of a replacement field, such as {@code '>10}. Its quotes are plain text, and
+     * it may hold fields of its own.
+     *
+     * @param i where the format starts, after its colon
+     * @return where the field ends, after its closing brace
+     */
+    private int skipFormat(int i) {
+        int j = i;
+        while (j < text.length() && text.charAt(j) != '}') {
+            j = text.charAt(j) == '{' ? skipField(j + 1) : j + 1;
+        }
+        return Math.min(j + 1, text.length());
     }
 
     /**

@@ -5,6 +5,8 @@ import static org.assertj.core.groups.Tuple.tuple;
 
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Covers how the comments and XML doc comments of C# files are read. */
 class CSharpCommentsTest {
@@ -130,5 +132,26 @@ class CSharpCommentsTest {
         assertThat(Syntax.CSHARP.read(Path.of("A.cs"), "/***/\nclass A {}\n"))
                 .extracting(CommentBlock::kind)
                 .containsExactly(CommentKind.OTHER);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "#region See https://example.com\n// One.",
+                "#error Use // here\n// One.",
+                "#  warning It's // here\n// One.",
+                "#endregion // here\n// One.",
+                "#nullable enable // One.",
+                "var a = \"\"; // One.",
+                "var a = $\"{b switch { \"//\" => '}', _ => $\"{c}//\" }}\"; // One.",
+                "var a = $@\"\\{b}\"\"//\n//\"; // One.",
+                "var a = $$\"\"\"{//} {{b}} \"\" \"\"\"; // One.",
+                "var a = '\\\\'; // One.",
+                "var @class = 1; // One."
+            })
+    void theCommentAfterAStringOrADirectiveIsRead(String text) {
+        assertThat(Syntax.CSHARP.read(FILE, text))
+                .extracting(CommentBlock::text)
+                .containsExactly(ONE);
     }
 }

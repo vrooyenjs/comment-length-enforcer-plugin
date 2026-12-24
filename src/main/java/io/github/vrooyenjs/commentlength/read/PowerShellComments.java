@@ -1,7 +1,9 @@
 package io.github.vrooyenjs.commentlength.read;
 
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -23,7 +25,7 @@ final class PowerShellComments {
                             + "|COMPONENT|ROLE|FUNCTIONALITY|FORWARDHELPTARGETNAME"
                             + "|FORWARDHELPCATEGORY|REMOTEHELPRUNSPACE|EXTERNALHELP)\\b[ \\t]*(.*)$");
 
-    /** A line comment that is a directive, not prose. */
+    /** A line comment that is a directive, not prose. No space comes before its word. */
     private static final Pattern DIRECTIVE =
             Pattern.compile("(?i)^(?:requires|region|endregion)\\b");
 
@@ -44,6 +46,9 @@ final class PowerShellComments {
 
     /** The text. */
     private final String text;
+
+    /** For each {@code $()} that a string has opened: how many parentheses are open in it. */
+    private final Deque<int[]> substitutions = new ArrayDeque<>();
 
     /**
      * Starts a reader of a text.
@@ -112,8 +117,19 @@ final class PowerShellComments {
         if (c == '@' && (next == '"' || next == '\'') && restIsBlank(i + 2)) {
             return hereString(i, next);
         }
-        if (c == '\'' || c == '"') {
-            return quoted(i, c);
+        if (c == Scan.SINGLE_QUOTE) {
+            return quoted(i);
+        }
+        if (c == Scan.DOUBLE_QUOTE) {
+            return string(i + 1);
+        }
+        if (!substitutions.isEmpty() && (c == '(' || c == ')')) {
+            int[] open = substitutions.element();
+            if (c == ')' && open[0] == 0) {
+                substitutions.pop();
+                return string(i + 1);
+            }
+            open[0] += c == '(' ? 1 : -1;
         }
         return c == '`' ? i + 2 : i + 1;
     }
@@ -154,7 +170,7 @@ final class PowerShellComments {
             return blockEnd;
         }
         String body = line.substring(1).strip();
-        if (DIRECTIVE.matcher(body).lookingAt()) {
+        if (DIRECTIVE.matcher(line.substring(1)).lookingAt()) {
             scan.blank(i, end);
         } else {
             scan.comment(i, end, true, false, body);
@@ -177,18 +193,36 @@ final class PowerShellComments {
     }
 
     /**
-     * Skips a string in quotes. A backtick escapes the next character in double quotes.
+     * Skips a string in single quotes.
      *
      * @param i where its opening quote is
-     * @param quote the quote
      * @return where it ends
      */
-    private int quoted(int i, char quote) {
-        int j = i + 1;
-        while (j < text.length() && text.charAt(j) != quote) {
-            j += quote == '"' && text.charAt(j) == '`' ? 2 : 1;
+    private int quoted(int i) {
+        int close = text.indexOf(Scan.SINGLE_QUOTE, i + 1);
+        int end = close < 0 ? text.length() : close;
+        scan.blank(i + 1, end);
+        return Math.min(end + 1, text.length());
+    }
+
+    /**
+     * Skips a part of a double-quoted string, up to its closing quote or the next {@code $()},
+     * which holds code. A backtick escapes the next character.
+     *
+     * @param i where the part starts
+     * @return where the part ends
+     */
+    private int string(int i) {
+        int j = i;
+        while (j < text.length() && text.charAt(j) != Scan.DOUBLE_QUOTE) {
+            if (text.startsWith("$(", j)) {
+                scan.blank(i, j);
+                substitutions.push(new int[] {0});
+                return j + 2;
+            }
+            j += text.charAt(j) == '`' ? 2 : 1;
         }
-        scan.blank(i + 1, j);
+        scan.blank(i, j);
         return Math.min(j + 1, text.length());
     }
 

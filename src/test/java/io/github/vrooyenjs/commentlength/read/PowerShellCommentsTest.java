@@ -5,12 +5,17 @@ import static org.assertj.core.groups.Tuple.tuple;
 
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Covers how the comments of PowerShell files are read. */
 class PowerShellCommentsTest {
 
     /** The file the blocks are read from. */
     private static final Path FILE = Path.of("a.ps1");
+
+    /** The words of the one comment that most tests expect. */
+    private static final String ONE = "One.";
 
     @Test
     void scriptHelpIsATypeDocAndFunctionHelpIsAMemberDoc() {
@@ -94,7 +99,7 @@ class PowerShellCommentsTest {
 
         assertThat(Syntax.POWERSHELL.read(FILE, text))
                 .extracting(CommentBlock::line, CommentBlock::text)
-                .containsExactly(tuple(10, "One."));
+                .containsExactly(tuple(10, ONE));
     }
 
     @Test
@@ -113,16 +118,47 @@ class PowerShellCommentsTest {
 
         assertThat(Syntax.POWERSHELL.read(FILE, text))
                 .extracting(CommentBlock::text)
-                .containsExactly("One.");
+                .containsExactly(ONE);
     }
 
     @Test
     void anUnclosedBlockOrHereStringRunsToTheEnd() {
         assertThat(Syntax.POWERSHELL.read(FILE, "$a = 1\n<# One."))
                 .extracting(CommentBlock::text)
-                .containsExactly("One.");
+                .containsExactly(ONE);
         assertThat(Syntax.POWERSHELL.read(FILE, "$a = @'\n# not one\n")).isEmpty();
         assertThat(Syntax.POWERSHELL.read(FILE, "# SIG # Begin signature block\n# AAAA\n"))
                 .isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "$a = \"b $(\"c # d\") e\" # One.",
+                "$a = \"b $($c.Replace(\"(\", ' # ')) e\" # One.",
+                "$a = \"b $( # One.\n c) d\"",
+                "$a = \"b $(@{ c = \"$(\"# d\")\" }) # e\" # One.",
+                "$a = \"b `$(\" # One.",
+                "$a = \"b \"\"# c\"\" d\" # One.",
+                "$a = 'b ''# c'' $(' # One.",
+                "$a = \"$b # c\" # One.",
+                "$a = @'\n\"$( # no\n'@ # One.",
+                "$a = $b.Length#c # One.",
+                "#Requires -Version 7\n$a = 1 # One.",
+                "$a = \"$\" # One."
+            })
+    void theCommentAfterNestedQuotesIsRead(String text) {
+        assertThat(Syntax.POWERSHELL.read(FILE, text))
+                .extracting(CommentBlock::text)
+                .containsExactly(ONE);
+    }
+
+    @Test
+    void aDirectiveHasNoSpaceAfterItsMarker() {
+        assertThat(
+                        Syntax.POWERSHELL.read(
+                                FILE, "# Requires a sign-in.\n$a = 1\n# Region two is slow.\n"))
+                .extracting(CommentBlock::text)
+                .containsExactly("Requires a sign-in.", "Region two is slow.");
     }
 }

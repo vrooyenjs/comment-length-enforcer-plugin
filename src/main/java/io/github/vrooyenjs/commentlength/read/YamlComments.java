@@ -3,6 +3,7 @@ package io.github.vrooyenjs.commentlength.read;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -16,8 +17,18 @@ final class YamlComments {
      */
     private static final Pattern BLOCK_SCALAR = Pattern.compile("(?:^|[\\s:])[|>][0-9+-]*$");
 
-    /** The characters after which a quote opens a quoted string, rather than sitting in a word. */
-    private static final String QUOTE_AFTER = ":-,[{?";
+    /** The marks of list entries and keys, or of a document, before the value on a line. */
+    private static final Pattern ENTRY_MARKS = Pattern.compile("[\\s?-]*");
+
+    /** The mark of one list entry or key, with the space after it. */
+    private static final Pattern ENTRY = Pattern.compile("[?-]\\s+");
+
+    /** A block scalar that is an entry itself, not the value of a key in it. */
+    private static final Pattern SCALAR_ENTRY =
+            Pattern.compile("(?:[!&]\\S*\\s+)*[|>][0-9+-]*\\s*");
+
+    /** The characters in a flow collection after which a value starts. */
+    private static final String FLOW_VALUE_AFTER = ",[{?";
 
     /**
      * The tags and anchors at the end of a line's code, such as CloudFormation's {@code !Sub} or
@@ -37,7 +48,10 @@ final class YamlComments {
     /** The quote of the string that is open, or 0 if none is. */
     private char quote;
 
-    /** The indent of the line that started the open block scalar, or -1 if none is open. */
+    /** How many flow collections, in brackets or braces, are open. */
+    private int flowDepth;
+
+    /** The indent of the key or entry that holds the open block scalar, or -1 if none is open. */
     private int blockIndent = -1;
 
     /**
@@ -103,12 +117,49 @@ final class YamlComments {
                 comment(i, end);
                 codeEnd = i;
                 break;
-            } else if ((c == Scan.SINGLE_QUOTE || c == Scan.DOUBLE_QUOTE) && opensQuote(start, i)) {
+            } else if ((c == Scan.SINGLE_QUOTE || c == Scan.DOUBLE_QUOTE)
+                    && valueStarts(start, i)) {
                 quote = c;
+            } else {
+                flow(start, i, c);
             }
         }
-        if (quote == 0 && BLOCK_SCALAR.matcher(text.substring(start, codeEnd).strip()).find()) {
-            blockIndent = indent;
+        String code = text.substring(start, codeEnd);
+        if (quote == 0 && BLOCK_SCALAR.matcher(code.strip()).find()) {
+            blockIndent = scalarIndent(code, indent);
+        }
+    }
+
+    /**
+     * The indent of the key or entry that holds a block scalar. In {@code - run: |} it is that of
+     * {@code run}, and in {@code - |} that of the dash.
+     *
+     * @param code the code of the line that starts the scalar
+     * @param from the indent of the line
+     * @return the indent
+     */
+    private static int scalarIndent(String code, int from) {
+        int indent = from;
+        Matcher entry = ENTRY.matcher(code);
+        while (entry.region(indent, code.length()).lookingAt()
+                && !SCALAR_ENTRY.matcher(code.substring(entry.end())).matches()) {
+            indent = entry.end();
+        }
+        return indent;
+    }
+
+    /**
+     * Notes a bracket or a brace that opens or closes a flow collection.
+     *
+     * @param start where the line starts
+     * @param i where the character is
+     * @param c the character
+     */
+    private void flow(int start, int i, char c) {
+        if ((c == '[' || c == '{') && valueStarts(start, i)) {
+            flowDepth++;
+        } else if ((c == ']' || c == '}') && flowDepth > 0) {
+            flowDepth--;
         }
     }
 
@@ -137,17 +188,21 @@ final class YamlComments {
     }
 
     /**
-     * Whether a quote opens a string: at the start of a value, not inside a plain word such as
-     * {@code it's}.
+     * Whether a value can start at a place, so that a quote there opens a string. A quote inside
+     * plain words, such as {@code it's} or {@code well, 'tis}, does not.
      *
      * @param start where the line starts
-     * @param i where the quote is
-     * @return true if it opens a string
+     * @param i the place
+     * @return true if a value can start there
      */
-    private boolean opensQuote(int start, int i) {
+    private boolean valueStarts(int start, int i) {
         String before =
                 NODE_PROPERTIES.matcher(text.substring(start, i).stripTrailing()).replaceFirst("");
-        return before.isEmpty() || QUOTE_AFTER.indexOf(before.charAt(before.length() - 1)) >= 0;
+        if (ENTRY_MARKS.matcher(before).matches()) {
+            return true;
+        }
+        char last = before.charAt(before.length() - 1);
+        return last == ':' || flowDepth > 0 && FLOW_VALUE_AFTER.indexOf(last) >= 0;
     }
 
     /**

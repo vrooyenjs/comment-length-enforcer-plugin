@@ -5,6 +5,8 @@ import static org.assertj.core.groups.Tuple.tuple;
 
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Covers how the comments of shell scripts, such as Bash, are read. */
 class ShellCommentsTest {
@@ -102,6 +104,34 @@ class ShellCommentsTest {
         assertThat(Syntax.SHELL.read(FILE, "cat <<EOF\n# not one\n")).isEmpty();
         assertThat(Syntax.SHELL.read(FILE, "echo 'a\n# not one\n")).isEmpty();
         assertThat(Syntax.SHELL.read(FILE, "echo << # One.\n"))
+                .extracting(CommentBlock::text)
+                .containsExactly(ONE);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "a=\"$(echo \"b # c\")\" # One.",
+                "a=\"$(echo \"$(echo \"b # c\")\" 'd\")')\" # One.",
+                "a=\"${b:-\"c # d\"}\" # One.",
+                "a=\"${b//\\\"/ # }\" # One.",
+                "a=\"$(cat <<'EOF'\nit's # no\nEOF\n)\" # One.",
+                "a=\"$(\n  b # One.\n)\"",
+                "a=\"$((1 + (2 * 3))) # c\" # One.",
+                "a=$((1 << 2))\nb=1 # One.",
+                "((a <<= 1))\nb=1 # One.",
+                "((a); b) # One.",
+                "a=${b}#c # One.",
+                "a={}#c # One.",
+                "a=\"$b # c\" # One.",
+                "a=\"$\" # One.",
+                "a='\\' # One.",
+                "a=(b\n  # One.\n)",
+                "[[ $a =~ ^#b ]] # One.",
+                "f() { b;} # One."
+            })
+    void theCommentAfterNestedQuotesAndArithmeticIsRead(String text) {
+        assertThat(Syntax.SHELL.read(FILE, text))
                 .extracting(CommentBlock::text)
                 .containsExactly(ONE);
     }

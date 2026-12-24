@@ -58,6 +58,10 @@ final class CSharpComments {
     /** The elements whose content is the description that the limits count. */
     private static final Set<String> DESCRIPTION = Set.of("summary", "remarks", "para");
 
+    /** A preprocessor line whose rest is a message, which holds no comment. */
+    private static final Pattern MESSAGE =
+            Pattern.compile("#\\s*(?:region|endregion|error|warning)\\b");
+
     /** The scan of the text. */
     private final Scan scan;
 
@@ -156,7 +160,8 @@ final class CSharpComments {
     }
 
     /**
-     * Skips a preprocessor line, such as {@code #region Name}, up to a comment after it.
+     * Skips a preprocessor line, such as {@code #region Name}, up to a comment after it. The
+     * message of a region, an error or a warning runs to the end of the line.
      *
      * @param i where its {@code #} is
      * @return where it ends
@@ -164,7 +169,8 @@ final class CSharpComments {
     private int directive(int i) {
         int end = scan.lineEnd(i);
         int comment = text.indexOf("//", i);
-        int stop = comment >= 0 && comment < end ? comment : end;
+        boolean message = MESSAGE.matcher(text).region(i, end).lookingAt();
+        int stop = comment >= 0 && comment < end && !message ? comment : end;
         scan.blank(i, stop);
         return stop;
     }

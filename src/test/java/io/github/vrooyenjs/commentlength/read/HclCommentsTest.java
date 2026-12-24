@@ -5,6 +5,8 @@ import static org.assertj.core.groups.Tuple.tuple;
 
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Covers how the comments of HCL files, such as Terraform files, are read. */
 class HclCommentsTest {
@@ -104,5 +106,23 @@ class HclCommentsTest {
                 .containsEntry("tfvars", Syntax.HCL)
                 .containsEntry("hcl", Syntax.HCL)
                 .containsEntry("tofu", Syntax.HCL);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "a = \"${b(\"c # d\", { e = \"}\" })} # f\" # One.",
+                "a = \"$${b} # c\" # One.",
+                "a = \"%{ if b }# c%{ endif }\" // One.",
+                "a = \"\" # One.",
+                "a = \"b \\\" # c\" # One.",
+                "a = b / c # One.",
+                "a = 1 << 2 # One.",
+                "a = \"${<<EOT\n# no \"\nEOT\n}\" # One.",
+                "a = <<-EOT\n  # no\n  EOTX\n  EOT\n# One.",
+                "#One."
+            })
+    void theCommentAfterAStringOrATemplateIsRead(String text) {
+        assertThat(Syntax.HCL.read(FILE, text)).extracting(CommentBlock::text).containsExactly(ONE);
     }
 }

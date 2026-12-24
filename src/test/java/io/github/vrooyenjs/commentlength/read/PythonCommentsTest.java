@@ -5,6 +5,8 @@ import static org.assertj.core.groups.Tuple.tuple;
 
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Covers how the comments and docstrings of Python files are read. */
 class PythonCommentsTest {
@@ -134,5 +136,51 @@ class PythonCommentsTest {
         assertThat(Syntax.PYTHON.read(FILE, "x = 'a\\\n# not one'\ny = 'b\\\\'  # One.\n"))
                 .extracting(CommentBlock::text)
                 .containsExactly(ONE);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "a = f\"{x:'>10}\"  # One.",
+                "a = f\"{x:{'#'}>{w}}\"  # One.",
+                "a = f\"{x!r:#x} {{ # }} {y['#']}\"  # One.",
+                "a = f\"{x[1:2]:>{len('}')}}\"  # One.",
+                "a = f\"{(lambda b: '#')(1)}\"  # One.",
+                "a = rb'\\'#'  # One.",
+                "a = 'b' '#c' \"#d\"  # One.",
+                "a = '''b\n# no\n'''  # One.",
+                "a = ''  # One.",
+                "a = 'b\\\n# no'  # One.",
+                "a = 1#One.",
+                "b\"\"\"Not a doc.\"\"\"\n# One.",
+                "def f():\n    f\"\"\"Not a doc.\"\"\"\n    # One."
+            })
+    void theCommentAfterAStringOfAnyKindIsRead(String text) {
+        assertThat(Syntax.PYTHON.read(FILE, text))
+                .extracting(CommentBlock::text)
+                .containsExactly(ONE);
+    }
+
+    @Test
+    void headersWithColonsAndCommentsStillTakeTheirDocstrings() {
+        String text =
+                """
+                # One.
+                '''Two.'''
+                async def f[T: int](a: dict[str, int] = {'b': 1}) -> int:  # Three.
+                    # Four.
+                    R'''Five.'''
+                class A(B, metaclass=C): "Six."
+                """;
+
+        assertThat(Syntax.PYTHON.read(FILE, text))
+                .extracting(CommentBlock::kind, CommentBlock::text)
+                .containsExactly(
+                        tuple(CommentKind.OTHER, ONE),
+                        tuple(CommentKind.TYPE_DOC, "Two."),
+                        tuple(CommentKind.OTHER, "Three."),
+                        tuple(CommentKind.OTHER, "Four."),
+                        tuple(CommentKind.MEMBER_DOC, "Five."),
+                        tuple(CommentKind.TYPE_DOC, "Six."));
     }
 }
