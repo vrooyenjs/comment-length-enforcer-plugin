@@ -17,7 +17,7 @@ your POM:
 <plugin>
   <groupId>io.github.vrooyenjs</groupId>
   <artifactId>comment-length-enforcer-maven-plugin</artifactId>
-  <version>1.0.0</version>
+  <version>1.0.1</version>
   <executions>
     <execution>
       <goals>
@@ -55,7 +55,8 @@ If you set only a hard limit, the soft limit goes down to it when needed.
 | `root` | `${project.basedir}` | The folder to check. |
 
 The limits count only a doc comment's text before its first tag, such
-as `@param`. A file type with no syntax is a hard break. The syntaxes
+as `@param`. A file type with no syntax is a hard break, unless the file
+is binary or empty. The syntaxes
 are `JAVA`, `MARKUP`, `SLASH_STAR`, `HASH`, `POWERSHELL`, `SHELL`,
 `TYPESCRIPT`, `PYTHON`, `CSHARP`, `YAML`, `JAVA_TEXT`, `JSONC`, `HCL`,
 `BICEP`, `CLOUDFORMATION` and `NONE`. See [Languages](#languages).
@@ -80,7 +81,7 @@ are `JAVA`, `MARKUP`, `SLASH_STAR`, `HASH`, `POWERSHELL`, `SHELL`,
     <pattern>\bno longer\b</pattern>
   </historyWords>
   <syntaxes>
-    <toml>HASH</toml>
+    <rb>HASH</rb>
   </syntaxes>
 </configuration>
 ```
@@ -168,6 +169,20 @@ and `memberDoc` limits apply to them, as they do in Java.
   strings, `'''...'''` and `"""..."""` strings such as the script of a
   `sh` step, Groovy's `$/.../$` strings and an unquoted `url(...)`, so
   the `/*` in `'target/*.jar'` is not a comment.
+
+- **Project files.** These need no setting:
+  - `MARKUP` reads `.csproj`, `.vcxproj`, `.sqlproj`, `.slnx`, `.props`
+    and `.targets` files.
+  - `HASH` reads the lines that start with `#` in `.toml`, `.cfg`,
+    `.ini`, `.cmake`, `.mk`, `.properties`, `.config` and `.pl` files,
+    in a `Makefile`, `Dockerfile` or R `NAMESPACE`, and in
+    `.gitignore`, `.gitattributes`, `.gitmodules`, `.dockerignore`,
+    `.editorconfig`, `.npmrc` and `.npmignore`.
+  - `JAVA_TEXT` reads `.gradle` and `.kts` files.
+  - `NONE` skips files that a tool writes: `.sln`, `.filters`, `.lock`,
+    `.iml`, `.MF`, `.Rproj`, `mvnw` and `gradlew`. It also skips `.txt`
+    (so `CMakeLists.txt` too), `.md`, `.cmd`, `.bat`, `.in`, `.typed`
+    and `.Rbuildignore` files, and `LICENSE`, `NOTICE` and `DESCRIPTION`.
 
 A line comment after code on the same line is a comment of its own. It
 does not join a run of line comments.

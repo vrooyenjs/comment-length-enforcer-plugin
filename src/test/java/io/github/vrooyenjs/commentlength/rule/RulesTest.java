@@ -198,6 +198,9 @@ class RulesTest {
                 "It was a match.",
                 "The phase 7 of the moon.",
                 "It changed.",
+                "Shows the test page in place of the main one.",
+                "Swaps the old buffer for the new one.",
+                "Returns the old value.",
                 ""
             })
     void plainWordsAreNotInTheWordLists(String text) {
@@ -220,9 +223,9 @@ class RulesTest {
                     The limit was 4.            | was 4
                     It went from 4 to 6.        | went from
                     It changed in May.          | changed in
-                    Like the_old one.           | the old
+                    Like the_old code.          | the old code
+                    The old_way was slow, so the old way_goes. | the old way
                     Until then, wait.           | Until then
-                    In place of a map.          | In place of
                     """)
     void historyWordsAreFoundEvenOverALineBreak(String text, String words) {
         assertThat(defaultsOn(block(CSS, CommentKind.OTHER, text.replace('_', '\n'))))

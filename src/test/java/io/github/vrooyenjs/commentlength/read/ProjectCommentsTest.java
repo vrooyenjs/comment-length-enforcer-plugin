@@ -41,12 +41,38 @@ class ProjectCommentsTest {
     @Test
     void aTypeWithNoSyntaxIsUnknownOnceAndIgnoredFilesAreSkipped() throws IOException {
         write(".gitignore", "target/\n");
-        write("a.toml", "# One.\n");
-        write("b/c.toml", "# Two.\n");
+        write("a.rb", "# One.\n");
+        write("b/c.rb", "# Two.\n");
         write("target/d.bin", "");
 
         ProjectComments comments = ProjectComments.read(root, Syntax.DEFAULTS);
 
-        assertThat(comments.unknownTypes()).containsExactly(Path.of("a.toml"));
+        assertThat(comments.unknownTypes()).containsExactly(Path.of("a.rb"));
+    }
+
+    @Test
+    void binaryAndEmptyFilesOfUnknownTypesAreSkipped() throws IOException {
+        write("a.png", "\u0089PNG\0\0");
+        write(".gitkeep", "");
+
+        assertThat(ProjectComments.read(root, Syntax.DEFAULTS).unknownTypes()).isEmpty();
+    }
+
+    @Test
+    void aTextFileIsUnknownEvenAfterABinaryOneOfItsType() throws IOException {
+        write("a.dat", "\0");
+        write("b.dat", "Text.");
+
+        assertThat(ProjectComments.read(root, Syntax.DEFAULTS).unknownTypes())
+                .containsExactly(Path.of("b.dat"));
+    }
+
+    @Test
+    void aKnownTypeIsReadEvenWithAZeroByte() throws IOException {
+        write("a.properties", "# One.\nb=\0\n");
+
+        assertThat(ProjectComments.read(root, Syntax.DEFAULTS).blocks())
+                .extracting(CommentBlock::text)
+                .containsExactly("One.");
     }
 }

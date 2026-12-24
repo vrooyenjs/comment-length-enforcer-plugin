@@ -1,6 +1,7 @@
 package io.github.vrooyenjs.commentlength.read;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
@@ -14,12 +15,15 @@ import java.util.TreeMap;
 
 /**
  * The comment blocks of a project: every file that git does not ignore, read in the syntax of its
- * type.
+ * type. A binary or empty file of an unknown type holds no comments, so it is skipped.
  *
  * @param blocks the blocks, file by file
  * @param unknownTypes one file of each type that has no syntax, from the root
  */
 public record ProjectComments(List<CommentBlock> blocks, List<Path> unknownTypes) {
+
+    /** How many bytes at the start of a file show whether it is binary, as in git. */
+    private static final int START = 8000;
 
     /**
      * Copies the lists, so that the result cannot change.
@@ -48,12 +52,33 @@ public record ProjectComments(List<CommentBlock> blocks, List<Path> unknownTypes
             String type = Syntax.typeOf(file);
             Syntax syntax = syntaxes.get(type);
             if (syntax == null) {
-                unknown.putIfAbsent(type, root.relativize(file));
+                if (!unknown.containsKey(type) && hasText(file)) {
+                    unknown.put(type, root.relativize(file));
+                }
             } else if (syntax != Syntax.NONE) {
                 blocks.addAll(syntax.read(file, textOf(file)));
             }
         }
         return new ProjectComments(blocks, new ArrayList<>(unknown.values()));
+    }
+
+    /**
+     * Whether a file holds text: it is not empty, and no byte near its start is zero.
+     *
+     * @param file the file
+     * @return true if it holds text
+     * @throws IOException if it cannot be read
+     */
+    private static boolean hasText(Path file) throws IOException {
+        try (InputStream in = Files.newInputStream(file)) {
+            byte[] start = in.readNBytes(START);
+            for (byte b : start) {
+                if (b == 0) {
+                    return false;
+                }
+            }
+            return start.length > 0;
+        }
     }
 
     /**

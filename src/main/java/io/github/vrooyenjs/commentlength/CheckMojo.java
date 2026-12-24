@@ -62,7 +62,7 @@ public class CheckMojo extends AbstractMojo {
     /** The words that describe old code. */
     @Parameter WordListSettings historyWords;
 
-    /** The syntax of each file type, over the defaults: for example {@code <toml>HASH</toml>}. */
+    /** The syntax of each file type, over the defaults: for example {@code <rb>HASH</rb>}. */
     @Parameter Map<String, String> syntaxes;
 
     /** Makes the goal; Maven sets its parameters. */

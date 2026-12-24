@@ -40,7 +40,7 @@ public enum Syntax {
     BICEP,
     /** An AWS CloudFormation template: read as JSON if it starts with a brace, else as YAML. */
     CLOUDFORMATION,
-    /** No comments to read, as in plain text. */
+    /** No comments to read, as in plain text or a generated script such as {@code mvnw}. */
     NONE;
 
     /** The syntax of each file type that a project has unless it says otherwise. */
@@ -49,10 +49,33 @@ public enum Syntax {
                     Map.entry("java", JAVA),
                     Map.entry("xml", MARKUP),
                     Map.entry("html", MARKUP),
+                    Map.entry("csproj", MARKUP),
+                    Map.entry("vcxproj", MARKUP),
+                    Map.entry("sqlproj", MARKUP),
+                    Map.entry("slnx", MARKUP),
+                    Map.entry("props", MARKUP),
+                    Map.entry("targets", MARKUP),
                     Map.entry("css", SLASH_STAR),
                     Map.entry("properties", HASH),
                     Map.entry("config", HASH),
                     Map.entry("gitignore", HASH),
+                    Map.entry("gitattributes", HASH),
+                    Map.entry("gitmodules", HASH),
+                    Map.entry("dockerignore", HASH),
+                    Map.entry("editorconfig", HASH),
+                    Map.entry("npmrc", HASH),
+                    Map.entry("npmignore", HASH),
+                    Map.entry("toml", HASH),
+                    Map.entry("cfg", HASH),
+                    Map.entry("ini", HASH),
+                    Map.entry("cmake", HASH),
+                    Map.entry("mk", HASH),
+                    Map.entry("Makefile", HASH),
+                    Map.entry("makefile", HASH),
+                    Map.entry("GNUmakefile", HASH),
+                    Map.entry("Dockerfile", HASH),
+                    Map.entry("dockerfile", HASH),
+                    Map.entry("NAMESPACE", HASH),
                     Map.entry("pl", HASH),
                     Map.entry("ps1", POWERSHELL),
                     Map.entry("psm1", POWERSHELL),
@@ -81,6 +104,7 @@ public enum Syntax {
                     Map.entry("jsh", JAVA_TEXT),
                     Map.entry("groovy", JAVA_TEXT),
                     Map.entry("gradle", JAVA_TEXT),
+                    Map.entry("kts", JAVA_TEXT),
                     Map.entry("Jenkinsfile", JAVA_TEXT),
                     Map.entry("jenkinsfile", JAVA_TEXT),
                     Map.entry("json", JSONC),
@@ -93,7 +117,23 @@ public enum Syntax {
                     Map.entry("bicepparam", BICEP),
                     Map.entry("template", CLOUDFORMATION),
                     Map.entry("txt", NONE),
-                    Map.entry("md", NONE));
+                    Map.entry("md", NONE),
+                    Map.entry("LICENSE", NONE),
+                    Map.entry("NOTICE", NONE),
+                    Map.entry("mvnw", NONE),
+                    Map.entry("gradlew", NONE),
+                    Map.entry("cmd", NONE),
+                    Map.entry("sln", NONE),
+                    Map.entry("filters", NONE),
+                    Map.entry("lock", NONE),
+                    Map.entry("iml", NONE),
+                    Map.entry("MF", NONE),
+                    Map.entry("in", NONE),
+                    Map.entry("typed", NONE),
+                    Map.entry("DESCRIPTION", NONE),
+                    Map.entry("Rproj", NONE),
+                    Map.entry("Rbuildignore", NONE),
+                    Map.entry("bat", NONE));
 
     /**
      * The comment blocks of a file in this syntax. A byte order mark at the start is dropped, and

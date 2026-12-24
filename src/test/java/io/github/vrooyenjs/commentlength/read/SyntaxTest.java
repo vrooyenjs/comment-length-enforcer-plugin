@@ -6,6 +6,8 @@ import static org.assertj.core.groups.Tuple.tuple;
 
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /** Covers how each syntax reads the comment blocks of a file's text. */
 class SyntaxTest {
@@ -123,5 +125,38 @@ class SyntaxTest {
         assertThat(Syntax.typeOf(Path.of(".gitignore"))).isEqualTo("gitignore");
         assertThat(Syntax.typeOf(Path.of("lombok.config"))).isEqualTo("config");
         assertThat(Syntax.typeOf(Path.of("Makefile"))).isEqualTo("Makefile");
+    }
+
+    @Test
+    void commonProjectFilesHaveASyntax() {
+        assertThat(Syntax.DEFAULTS)
+                .containsEntry("gitattributes", Syntax.HASH)
+                .containsEntry("editorconfig", Syntax.HASH)
+                .containsEntry("LICENSE", Syntax.NONE)
+                .containsEntry("mvnw", Syntax.NONE)
+                .containsEntry("cmd", Syntax.NONE);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "App.csproj, MARKUP",
+        "Directory.Build.props, MARKUP",
+        "App.sln, NONE",
+        "App.vcxproj, MARKUP",
+        "App.vcxproj.filters, NONE",
+        "CMakeLists.txt, NONE",
+        "Makefile, HASH",
+        "pyproject.toml, HASH",
+        "setup.cfg, HASH",
+        "MANIFEST.in, NONE",
+        "Cargo.lock, NONE",
+        "composer.json, JSONC",
+        ".npmrc, HASH",
+        "build.gradle.kts, JAVA_TEXT",
+        "Database.sqlproj, MARKUP",
+        "DESCRIPTION, NONE"
+    })
+    void theProjectFilesOfCommonLanguagesHaveASyntax(String name, Syntax syntax) {
+        assertThat(Syntax.DEFAULTS).containsEntry(Syntax.typeOf(Path.of(name)), syntax);
     }
 }

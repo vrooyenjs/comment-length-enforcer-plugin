@@ -91,7 +91,7 @@ class CheckMojoSettingsTest {
 
     @Test
     void aSyntaxSettingMustNameASyntax() {
-        mojo.syntaxes = Map.of("toml", "NOPE");
+        mojo.syntaxes = Map.of("rb", "NOPE");
 
         assertThatThrownBy(mojo::allSyntaxes).isInstanceOf(IllegalArgumentException.class);
     }
