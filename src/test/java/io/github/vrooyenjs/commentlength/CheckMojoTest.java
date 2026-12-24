@@ -135,17 +135,17 @@ class CheckMojoTest {
 
     @Test
     void aFileTypeWithNoSyntaxFailsTheBuild() throws IOException {
-        write("a.toml", "# One.\n");
+        write("a.rb", "# One.\n");
 
         assertThatThrownBy(mojo::execute).isInstanceOf(MojoFailureException.class);
         assertThat(log.lines)
-                .contains("ERROR a.toml has a file type with no syntax. Set one in <syntaxes>.");
+                .contains("ERROR a.rb has a file type with no syntax. Set one in <syntaxes>.");
     }
 
     @Test
     void aSyntaxSetInThePomReadsItsFileType() throws Exception {
-        write("a.toml", "# One.\n");
-        mojo.syntaxes = Map.of("toml", " hash ");
+        write("a.rb", "# One.\n");
+        mojo.syntaxes = Map.of("rb", " hash ");
 
         mojo.execute();
 

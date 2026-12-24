@@ -81,7 +81,7 @@ are `JAVA`, `MARKUP`, `SLASH_STAR`, `HASH`, `POWERSHELL`, `SHELL`,
     <pattern>\bno longer\b</pattern>
   </historyWords>
   <syntaxes>
-    <toml>HASH</toml>
+    <rb>HASH</rb>
   </syntaxes>
 </configuration>
 ```
@@ -170,11 +170,19 @@ and `memberDoc` limits apply to them, as they do in Java.
   `sh` step, Groovy's `$/.../$` strings and an unquoted `url(...)`, so
   the `/*` in `'target/*.jar'` is not a comment.
 
-- **Other project files.** `HASH` reads the lines that start with `#` in
-  `.gitignore`, `.gitattributes`, `.gitmodules`, `.dockerignore`,
-  `.editorconfig`, `.properties`, `.config` and `.pl` files. `NONE` skips
-  `.txt`, `.md`, `.cmd` and `.bat` files, and files named `LICENSE`,
-  `NOTICE`, `mvnw` or `gradlew`.
+- **Project files.** These need no setting:
+  - `MARKUP` reads `.csproj`, `.vcxproj`, `.sqlproj`, `.slnx`, `.props`
+    and `.targets` files.
+  - `HASH` reads the lines that start with `#` in `.toml`, `.cfg`,
+    `.ini`, `.cmake`, `.mk`, `.properties`, `.config` and `.pl` files,
+    in a `Makefile`, `Dockerfile` or R `NAMESPACE`, and in
+    `.gitignore`, `.gitattributes`, `.gitmodules`, `.dockerignore`,
+    `.editorconfig`, `.npmrc` and `.npmignore`.
+  - `JAVA_TEXT` reads `.gradle` and `.kts` files.
+  - `NONE` skips files that a tool writes: `.sln`, `.filters`, `.lock`,
+    `.iml`, `.MF`, `.Rproj`, `mvnw` and `gradlew`. It also skips `.txt`
+    (so `CMakeLists.txt` too), `.md`, `.cmd`, `.bat`, `.in`, `.typed`
+    and `.Rbuildignore` files, and `LICENSE`, `NOTICE` and `DESCRIPTION`.
 
 A line comment after code on the same line is a comment of its own. It
 does not join a run of line comments.
