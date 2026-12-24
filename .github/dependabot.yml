@@ -6,11 +6,8 @@ updates:
       interval: weekly
       day: monday
     ignore:
-      # A newer API makes the plugin require that Maven, so it stays on 3.9.
+      # A newer API makes the plugin require that Maven, so it stays on the oldest one.
       - dependency-name: org.apache.maven:maven-plugin-api
-        update-types:
-          - version-update:semver-major
-          - version-update:semver-minor
     groups:
       maven-minor-and-patch:
         update-types:

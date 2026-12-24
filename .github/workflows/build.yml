@@ -19,10 +19,13 @@ concurrency:
 env:
   NVD_DATA: ~/.m2/repository/org/owasp/dependency-check-data
 
+# Two stages: the quick checks run first, and the slow jobs start only if they pass. Together
+# the jobs run every gate of "mvn verify", and the skip flags keep each gate in one job. GitHub
+# counts a skipped job as passed, so the branch rules must require all four jobs.
 jobs:
-  verify:
+  quick:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       # gitleaks scans every commit, so this needs the whole history.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -41,8 +44,50 @@ jobs:
             ~/.m2/repository
             ~/.m2/wrapper
             !${{ env.NVD_DATA }}
-          key: maven-${{ hashFiles('pom.xml', 'src/it/**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: maven-
+          key: maven-${{ github.job }}-${{ hashFiles('pom.xml', 'src/it/**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ github.job }}-
+            maven-
+
+      - name: Format, unit tests, coverage, Checkstyle, PMD and secrets
+        run: >-
+          ./mvnw --batch-mode --no-transfer-progress verify
+          -Dinvoker.skip -Dspotbugs.skip -Dmaven.javadoc.skip -Dmdep.analyze.skip -Ddependency-check.skip
+
+      - name: Upload reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: quick-reports
+          path: |
+            target/site/jacoco/
+            target/surefire-reports/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  verify:
+    needs: quick
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Restore Maven dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+            !${{ env.NVD_DATA }}
+          key: maven-${{ github.job }}-${{ hashFiles('pom.xml', 'src/it/**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ github.job }}-
+            maven-
 
       # Each run saves the NVD data under a new key and restores the newest one.
       - name: Restore NVD data
@@ -53,15 +98,15 @@ jobs:
           restore-keys: nvd-
 
       # Pull requests from forks get no secrets, so they skip the OWASP check.
-      - name: Build
+      - name: Integration tests, SpotBugs, Javadoc and dependencies
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
           OSS_INDEX_TOKEN: ${{ secrets.OSS_INDEX_TOKEN }}
           FROM_FORK: ${{ github.event.pull_request.head.repo.fork == true }}
         run: |
-          skip=""
-          if [ "$FROM_FORK" = "true" ]; then skip="-Ddependency-check.skip"; fi
-          ./mvnw --batch-mode --no-transfer-progress verify $skip
+          opts="--batch-mode --no-transfer-progress -Dspotless.check.skip -Dsurefire.skip -Djacoco.skip -Dcheckstyle.skip -Dpmd.skip -Dgitleaks.skip"
+          if [ "$FROM_FORK" = "true" ]; then opts="$opts -Ddependency-check.skip"; fi
+          ./mvnw $opts verify
 
       - name: Save NVD data
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
@@ -74,18 +119,85 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: reports
+          name: verify-reports
           path: |
             target/dependency-check-report.html
-            target/site/jacoco/
             target/it/*/build.log
           if-no-files-found: ignore
           retention-days: 14
 
-      # Builds the jar twice and fails if the two differ in any byte.
-      # The gates above do not change the jar, so this build skips them.
+  # The oldest Java and the oldest Maven that the plugin supports. The build itself runs on the
+  # wrapper's Maven, and the sample projects run on the old one.
+  java-21:
+    needs: quick
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Restore Maven dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+            !${{ env.NVD_DATA }}
+          key: maven-${{ github.job }}-${{ hashFiles('pom.xml', 'src/it/**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ github.job }}-
+            maven-
+
+      # Old Maven scripts read M2_HOME, so it has to point at the same folder.
+      - name: Get the oldest Maven
+        env:
+          MAVEN_SHA256: bf3f04aadee3a67158aebdfb0b4cb022063329d459d10fd6b4b02223e10aa8ed
+        run: |
+          version=$(sed -n 's:.*<maven-plugin-api.version>\(.*\)</.*:\1:p' pom.xml)
+          url="https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/$version/apache-maven-$version-bin.tar.gz"
+          curl --fail --silent --show-error --retry 3 --output "$RUNNER_TEMP/maven.tar.gz" "$url"
+          echo "$MAVEN_SHA256  $RUNNER_TEMP/maven.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/maven.tar.gz" -C "$RUNNER_TEMP"
+          echo "M2_HOME=$RUNNER_TEMP/apache-maven-$version" >> "$GITHUB_ENV"
+
+      - name: Unit and integration tests
+        run: >-
+          ./mvnw --batch-mode --no-transfer-progress verify
+          -Dspotless.check.skip -Djacoco.skip -Dcheckstyle.skip -Dpmd.skip -Dspotbugs.skip
+          -Dmaven.javadoc.skip -Dmdep.analyze.skip -Ddependency-check.skip -Dgitleaks.skip
+          -Dinvoker.mavenHome="$M2_HOME"
+
+  # Builds the jar twice and fails if the two differ in any byte.
+  reproducible:
+    needs: quick
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Restore Maven dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+            !${{ env.NVD_DATA }}
+          key: maven-${{ github.job }}-${{ hashFiles('pom.xml', 'src/it/**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ github.job }}-
+            maven-
+
       - name: Check the build is reproducible
         run: |
-          opts="--batch-mode --no-transfer-progress -DskipTests -Dinvoker.skip -Djacoco.skip -Ddependency-check.skip -Dgitleaks.skip -Dpmd.skip -Dspotbugs.skip -Dcheckstyle.skip"
+          opts="--batch-mode --no-transfer-progress -DskipTests -Denforcer.skip -Dspotless.check.skip -Dinvoker.skip -Djacoco.skip -Dcheckstyle.skip -Dpmd.skip -Dspotbugs.skip -Dmaven.javadoc.skip -Dmdep.analyze.skip -Ddependency-check.skip -Dgitleaks.skip"
           ./mvnw $opts clean install
           ./mvnw $opts clean verify artifact:compare

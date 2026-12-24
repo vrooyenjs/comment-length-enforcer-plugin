@@ -23,6 +23,7 @@
     <developer>
       <id>vanrooyenjs</id>
       <name>vanrooyenjs</name>
+      <url>https://github.com/vrooyenjs</url>
     </developer>
   </developers>
 
@@ -33,7 +34,8 @@
   </scm>
 
   <properties>
-    <java.version>25</java.version>
+    <!-- The oldest Java that can run the plugin. The code uses nothing newer. -->
+    <java.version>21</java.version>
     <maven.compiler.release>${java.version}</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
@@ -41,8 +43,9 @@
     <project.build.outputTimestamp>2026-12-23T00:00:00Z</project.build.outputTimestamp>
 
     <!-- The Maven API the plugin is built against. Provided by Maven at run time.
-         Held at 3.9: a newer API makes the plugin require that Maven. -->
-    <maven-plugin-api.version>3.9.16</maven-plugin-api.version>
+         The oldest Maven that can run the plugin, since a newer API makes the plugin require
+         that Maven. Older ones cannot download from Maven Central, which needs HTTPS. -->
+    <maven-plugin-api.version>3.2.3</maven-plugin-api.version>
     <maven-plugin-tools.version>3.16.0</maven-plugin-tools.version>
     <javaparser-core.version>3.29.0</javaparser-core.version>
 
@@ -80,6 +83,9 @@
     <dependency-check-maven.version>13.1.0</dependency-check-maven.version>
     <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
     <maven-dependency-plugin.version>3.11.0</maven-dependency-plugin.version>
+    <maven-source-plugin.version>3.5.0</maven-source-plugin.version>
+    <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
+    <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
     <maven-antrun-plugin.version>3.2.0</maven-antrun-plugin.version>
     <!-- A new version needs new checksums in the gitleaks execution, from its release page. -->
     <gitleaks.version>8.30.1</gitleaks.version>
@@ -838,8 +844,8 @@
                   <message>Maven 3.9 or newer is required.</message>
                 </requireMavenVersion>
                 <requireJavaVersion>
-                  <version>[25,)</version>
-                  <message>Java 25 or newer is required; the project targets Java 25.</message>
+                  <version>[${java.version},)</version>
+                  <message>Java ${java.version} or newer is required; the project targets Java ${java.version}.</message>
                 </requireJavaVersion>
                 <banDynamicVersions>
                   <allowSnapshots>true</allowSnapshots>
@@ -898,4 +904,76 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <!-- Builds, signs and uploads what Maven Central asks for: mvn deploy -Prelease. The
+         gates are not here, so a release runs all of them too. -->
+    <profile>
+      <id>release</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-source-plugin</artifactId>
+            <version>${maven-source-plugin.version}</version>
+            <executions>
+              <execution>
+                <id>attach-sources</id>
+                <goals>
+                  <goal>jar-no-fork</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-javadoc-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>attach-javadoc</id>
+                <goals>
+                  <goal>jar</goal>
+                </goals>
+                <configuration>
+                  <!-- Users need the public API only. -->
+                  <show>protected</show>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <!-- Reads the key from MAVEN_GPG_KEY and its passphrase from MAVEN_GPG_PASSPHRASE. -->
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-gpg-plugin</artifactId>
+            <version>${maven-gpg-plugin.version}</version>
+            <executions>
+              <execution>
+                <id>sign-artifacts</id>
+                <goals>
+                  <goal>sign</goal>
+                </goals>
+                <phase>verify</phase>
+                <configuration>
+                  <signer>bc</signer>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <!-- Uploads and validates. A person then publishes it at central.sonatype.com, since
+               a published version can never change. -->
+          <plugin>
+            <groupId>org.sonatype.central</groupId>
+            <artifactId>central-publishing-maven-plugin</artifactId>
+            <version>${central-publishing-maven-plugin.version}</version>
+            <extensions>true</extensions>
+            <configuration>
+              <!-- Its token is in .mvn/settings.xml, from the environment. -->
+              <publishingServerId>central-portal</publishingServerId>
+              <autoPublish>false</autoPublish>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

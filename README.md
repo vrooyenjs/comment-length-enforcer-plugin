@@ -7,13 +7,14 @@ runs in `validate`, and fails the build on a comment that breaks a rule.
 
 ## Build and install
 
-There is no shared repository yet. Install the plugin into `~/.m2`:
+The plugin needs Java 21 and Maven 3.2.3, or newer. It is not on Maven
+Central yet, so install it into `~/.m2`:
 
 ```
 ./mvnw install
 ```
 
-The build needs Java 25. The Maven Wrapper (`mvnw`, or `mvnw.cmd` on
+The build also needs Java 21 or newer. The Maven Wrapper (`mvnw`, or `mvnw.cmd` on
 Windows) downloads the Maven version that the build uses, so you don't
 need to install Maven.
 
