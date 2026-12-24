@@ -42,9 +42,12 @@ dependency with a CVSS score of 7 or more fails the build.
 The check needs the network. To build without it, such as offline with
 `-o`, pass `-Ddependency-check.skip`.
 
-CI also scans every commit for secrets with
-[gitleaks](https://github.com/gitleaks/gitleaks). To run the same scan
-before a push, install gitleaks and run `gitleaks git`.
+The build also scans every commit, and changes to tracked files that are
+not committed yet, for secrets with
+[gitleaks](https://github.com/gitleaks/gitleaks). A secret fails the
+build. The first run downloads gitleaks into `~/.m2` and checks its
+SHA-256. The scan needs `git` and a full clone. To build without it,
+such as from a source archive, pass `-Dgitleaks.skip`.
 
 ## Use
 

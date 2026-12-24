@@ -80,6 +80,9 @@
     <dependency-check-maven.version>13.1.0</dependency-check-maven.version>
     <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
     <maven-dependency-plugin.version>3.11.0</maven-dependency-plugin.version>
+    <maven-antrun-plugin.version>3.2.0</maven-antrun-plugin.version>
+    <!-- A new version needs new checksums in the gitleaks execution, from its release page. -->
+    <gitleaks.version>8.30.1</gitleaks.version>
 
     <maven-checkstyle-plugin.failOnViolation>true</maven-checkstyle-plugin.failOnViolation>
     <maven-pmd-plugin.failOnViolation>true</maven-pmd-plugin.failOnViolation>
@@ -106,6 +109,7 @@
     <invoker.skip>false</invoker.skip>
     <jacoco.skip>false</jacoco.skip>
     <dependency-check.skip>false</dependency-check.skip>
+    <gitleaks.skip>false</gitleaks.skip>
     <maven.javadoc.skip>false</maven.javadoc.skip>
     <mdep.analyze.skip>false</mdep.analyze.skip>
   </properties>
@@ -698,6 +702,99 @@
               <goal>check</goal>
             </goals>
             <phase>verify</phase>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- Fails the build if a commit, or a change not committed yet, holds a secret. It
+           downloads gitleaks for this machine into the local repository, and checks its
+           SHA-256 on every build. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-antrun-plugin</artifactId>
+        <version>${maven-antrun-plugin.version}</version>
+        <executions>
+          <execution>
+            <id>gitleaks</id>
+            <goals>
+              <goal>run</goal>
+            </goals>
+            <phase>verify</phase>
+            <configuration>
+              <skip>${gitleaks.skip}</skip>
+              <target>
+                <macrodef name="platform">
+                  <attribute name="family" />
+                  <attribute name="arch" />
+                  <attribute name="archive" />
+                  <attribute name="sha256" />
+                  <sequential>
+                    <condition property="gitleaks.archive" value="gitleaks_${gitleaks.version}_@{archive}">
+                      <os arch="@{arch}" family="@{family}" />
+                    </condition>
+                    <condition property="gitleaks.sha256" value="@{sha256}">
+                      <os arch="@{arch}" family="@{family}" />
+                    </condition>
+                  </sequential>
+                </macrodef>
+                <!-- The first match counts. A Mac is also in the unix family, so it comes first. -->
+                <platform arch="amd64" archive="windows_x64.zip" family="windows" sha256="d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e" />
+                <platform arch="aarch64" archive="windows_arm64.zip" family="windows" sha256="b95f5e4f5c425cedca7ee203d9afd29597e692c4924a12ed42f970537c72cc0f" />
+                <platform arch="x86_64" archive="darwin_x64.tar.gz" family="mac" sha256="dfe101a4db2255fc85120ac7f3d25e4342c3c20cf749f2c20a18081af1952709" />
+                <platform arch="aarch64" archive="darwin_arm64.tar.gz" family="mac" sha256="b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5" />
+                <platform arch="amd64" archive="linux_x64.tar.gz" family="unix" sha256="551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb" />
+                <platform arch="aarch64" archive="linux_arm64.tar.gz" family="unix" sha256="e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080" />
+                <fail message="No gitleaks download is set for ${os.name} on ${os.arch}. Add it to the POM, or pass -Dgitleaks.skip to build without the check." unless="gitleaks.archive" />
+
+                <property location="${settings.localRepository}/com/github/gitleaks/${gitleaks.version}" name="gitleaks.cache" />
+                <property location="${project.build.directory}/gitleaks" name="gitleaks.home" />
+                <mkdir dir="${gitleaks.cache}" />
+                <mkdir dir="${gitleaks.home}" />
+                <get dest="${gitleaks.cache}" retries="3" skipexisting="true" src="https://github.com/gitleaks/gitleaks/releases/download/v${gitleaks.version}/${gitleaks.archive}" />
+                <checksum algorithm="SHA-256" file="${gitleaks.cache}/${gitleaks.archive}" property="${gitleaks.sha256}" verifyProperty="gitleaks.verified" />
+                <condition property="gitleaks.corrupt">
+                  <isfalse value="${gitleaks.verified}" />
+                </condition>
+                <delete xmlns:if="ant:if" file="${gitleaks.cache}/${gitleaks.archive}" if:set="gitleaks.corrupt"></delete>
+                <fail if="gitleaks.corrupt" message="The SHA-256 of ${gitleaks.archive} is not the one in the POM, so it was deleted and not run." />
+
+                <condition property="gitleaks.zip">
+                  <os family="windows" />
+                </condition>
+                <unzip xmlns:if="ant:if" dest="${gitleaks.home}" if:set="gitleaks.zip" src="${gitleaks.cache}/${gitleaks.archive}"></unzip>
+                <untar xmlns:unless="ant:unless" compression="gzip" dest="${gitleaks.home}" unless:set="gitleaks.zip" src="${gitleaks.cache}/${gitleaks.archive}"></untar>
+                <chmod file="${gitleaks.home}/gitleaks" perm="u+x" />
+
+                <macrodef name="scan">
+                  <attribute name="what" />
+                  <attribute name="options" />
+                  <sequential>
+                    <echo level="info" message="Scanning @{what} for secrets." />
+                    <!-- gitleaks stops at any warning from git, yet exits with 0. So git does not
+                         warn about line ends here, and an error in the log fails the build. -->
+                    <exec dir="${project.basedir}" executable="${gitleaks.home}/gitleaks" resultproperty="gitleaks.result.@{what}">
+                      <env key="GIT_CONFIG_COUNT" value="1" />
+                      <env key="GIT_CONFIG_KEY_0" value="core.safecrlf" />
+                      <env key="GIT_CONFIG_VALUE_0" value="false" />
+                      <arg line="git --redact --verbose --no-banner --no-color @{options}" />
+                      <redirector alwayslog="true" errorproperty="gitleaks.log.@{what}" />
+                    </exec>
+                    <fail message="gitleaks found a secret in @{what}, or could not run. See its output above.">
+                      <condition>
+                        <or>
+                          <not>
+                            <equals arg1="${gitleaks.result.@{what}}" arg2="0" />
+                          </not>
+                          <contains string="${gitleaks.log.@{what}}" substring=" ERR " />
+                        </or>
+                      </condition>
+                    </fail>
+                  </sequential>
+                </macrodef>
+                <scan options="" what="commits" />
+                <scan options="--staged" what="staged changes" />
+                <scan options="--pre-commit" what="unstaged changes" />
+              </target>
+            </configuration>
           </execution>
         </executions>
       </plugin>
